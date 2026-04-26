@@ -1,0 +1,8 @@
+{
+  "name": "MAKARY COLLECTION",
+  "description": "A premium online hijab boutique featuring high-quality fabrics, a vast color palette, and curated elegance for the modern Muslim woman.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
+}

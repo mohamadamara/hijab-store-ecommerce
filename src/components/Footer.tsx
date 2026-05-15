@@ -52,15 +52,11 @@ export const Footer: React.FC = () => {
             <div className="space-y-4">
               <div className="flex items-start space-x-4 text-muted text-sm font-light leading-relaxed tracking-widest">
                 <MapPin size={18} strokeWidth={1} className="mt-1 flex-shrink-0" />
-                <span>123 Elegance Lane,<br />Fashion District, London</span>
+                <span>Fashion District, Germany</span>
               </div>
               <div className="flex items-center space-x-4 text-muted text-sm font-light tracking-widest">
                 <Phone size={18} strokeWidth={1} />
-                <span>+44 20 7946 0958</span>
-              </div>
-              <div className="flex items-center space-x-4 text-muted text-sm font-light tracking-widest">
-                <Mail size={18} strokeWidth={1} />
-                <span>hello@makary.com</span>
+                <span>+49 176 22072424</span>
               </div>
             </div>
           </div>

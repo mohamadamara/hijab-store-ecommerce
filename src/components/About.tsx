@@ -36,7 +36,7 @@ export const About: React.FC = () => {
             Elevating the <span className="italic font-light">Everyday</span> <br /> into a Moment of Grace.
           </h2>
           <p className="text-muted text-lg leading-relaxed font-light italic">
-            Makary Collection was founded in London with a simple yet profound mission: to provide Muslim women with hijabs that don't just cover, but celebrate. We believe that modesty and high-fashion are not mutually exclusive, but rather beautiful partners in expression.
+            Makary Collection was founded in Germany with a simple yet profound mission: to provide Muslim women with hijabs that don't just cover, but celebrate. We believe that modesty and high-fashion are not mutually exclusive, but rather beautiful partners in expression.
           </p>
           <div className="w-20 h-[1px] bg-accent mx-auto" />
         </div>

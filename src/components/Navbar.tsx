@@ -7,7 +7,7 @@ import { useAuth } from '../AuthContext';
 
 export const Navbar: React.FC = () => {
   const { cartCount } = useCart();
-  const { user, signInWithGoogle, logout } = useAuth();
+  const { user, isAdmin, signInWithGoogle, logout } = useAuth();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -45,14 +45,11 @@ export const Navbar: React.FC = () => {
           <div className="hidden lg:flex items-center space-x-8">
             <Link to="/products" className="text-[11px] uppercase tracking-[0.2em] font-medium hover:text-primary transition-colors">Shop All</Link>
             <div className="relative group">
-              <button className="text-[11px] uppercase tracking-[0.2em] font-medium hover:text-primary transition-colors">Styles</button>
+              <button className="text-[11px] uppercase tracking-[0.2em] font-medium hover:text-primary transition-colors">Categories</button>
               <div className="absolute top-full -left-4 pt-4 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300">
                 <div className="bg-white border border-rose-light/20 shadow-xl py-4 min-w-[180px]">
-                  <Link to="/products/Chiffon" className="block px-6 py-2 text-[10px] uppercase tracking-widest hover:bg-secondary hover:text-primary">Chiffon</Link>
-                  <Link to="/products/Satin" className="block px-6 py-2 text-[10px] uppercase tracking-widest hover:bg-secondary hover:text-primary">Satin</Link>
-                  <Link to="/products/Silk" className="block px-6 py-2 text-[10px] uppercase tracking-widest hover:bg-secondary hover:text-primary">Silk</Link>
-                  <Link to="/products/Jersey" className="block px-6 py-2 text-[10px] uppercase tracking-widest hover:bg-secondary hover:text-primary">Jersey</Link>
-                  <Link to="/products/Instant" className="block px-6 py-2 text-[10px] uppercase tracking-widest hover:bg-secondary hover:text-primary">Instant</Link>
+                  <Link to="/products/Hijab" className="block px-6 py-2 text-[10px] uppercase tracking-widest hover:bg-secondary hover:text-primary">Hijab</Link>
+                  <Link to="/products/Isdal" className="block px-6 py-2 text-[10px] uppercase tracking-widest hover:bg-secondary hover:text-primary">Isdal</Link>
                 </div>
               </div>
             </div>
@@ -139,7 +136,7 @@ export const Navbar: React.FC = () => {
               <Search size={20} className="text-muted mr-4" />
               <input 
                 type="text" 
-                placeholder="Search for styles, colors, or collections..." 
+                placeholder="Search for categories, colors, or collections..." 
                 className="bg-transparent border-none outline-none w-full text-lg font-display tracking-wide placeholder:text-muted/50"
                 autoFocus
               />
@@ -181,9 +178,9 @@ export const Navbar: React.FC = () => {
                 <Link to="/products" className="text-2xl font-display uppercase tracking-widest">Shop All</Link>
                 
                 <div className="space-y-4 pt-4 border-t border-rose-light/10">
-                  <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-muted px-1">By Style</span>
-                  {['Chiffon', 'Satin', 'Silk', 'Cotton', 'Jersey', 'Instant'].map(style => (
-                    <Link key={style} to={`/products/${style}`} className="block text-lg font-display uppercase tracking-wider text-dark/70 hover:text-primary">{style}</Link>
+                  <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-muted px-1">By Category</span>
+                  {['Hijab', 'Isdal'].map(category => (
+                    <Link key={category} to={`/products/${category}`} className="block text-lg font-display uppercase tracking-wider text-dark/70 hover:text-primary">{category}</Link>
                   ))}
                 </div>
               </div>

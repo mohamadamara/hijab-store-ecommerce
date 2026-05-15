@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { PRODUCTS, CATEGORIES, COLORS } from '../constants.tsx';
@@ -14,6 +14,10 @@ export const ProductList: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedStyle, setSelectedStyle] = useState<HijabCategory | 'All'>(categorySlug as HijabCategory || 'All');
   const [selectedColor, setSelectedColor] = useState<string | 'All'>('All');
+
+  useEffect(() => {
+    setSelectedStyle(categorySlug as HijabCategory || 'All');
+  }, [categorySlug]);
 
   const filteredProducts = useMemo(() => {
     let results = PRODUCTS;
@@ -117,7 +121,7 @@ export const ProductList: React.FC = () => {
               <div className="py-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-16">
                 {/* Style Filter */}
                 <div>
-                  <h4 className="text-[10px] uppercase tracking-[0.3em] font-bold mb-6 text-accent">Select Style</h4>
+                  <h4 className="text-[10px] uppercase tracking-[0.3em] font-bold mb-6 text-accent">Select Category</h4>
                   <div className="flex flex-wrap gap-3">
                     <button 
                       onClick={() => setSelectedStyle('All')}

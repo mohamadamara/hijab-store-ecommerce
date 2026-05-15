@@ -73,7 +73,7 @@ export const Home: React.FC = () => {
       <section className="py-24 px-6 max-w-7xl mx-auto">
         <div className="text-center mb-20">
           <span className="text-accent uppercase tracking-[0.3em] text-[10px] font-bold mb-4 block">Curated Materials</span>
-          <h2 className="text-4xl md:text-5xl font-display italic">Shop by Style</h2>
+          <h2 className="text-4xl md:text-5xl font-display italic">Shop by Category</h2>
         </div>
         
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">

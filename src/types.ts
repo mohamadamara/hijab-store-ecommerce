@@ -21,7 +21,7 @@ export interface ProductColor {
   hex: string;
 }
 
-export type HijabCategory = 'Chiffon' | 'Satin' | 'Cotton' | 'Silk' | 'Jersey' | 'Instant';
+export type HijabCategory = 'Hijab' | 'Isdal';
 
 export interface CartItem extends Product {
   quantity: number;

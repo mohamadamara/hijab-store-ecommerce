@@ -6,14 +6,9 @@ export const CATEGORIES: { name: string; slug: HijabCategory; description: strin
     name: 'Hijab', 
     slug: 'Hijab', 
     description: 'Elegant and comfortable hijabs for every occasion.',
-    image: 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&q=80&w=800'
+    image: '/images/hijab/h7.jpeg'
   },
-  { 
-    name: 'Isdal', 
-    slug: 'Isdal', 
-    description: 'Beautiful and modest isdals for daily wear and prayer.',
-    image: 'https://images.unsplash.com/photo-1606760227091-3dd870d97f1d?auto=format&fit=crop&q=80&w=800'
-  }
+  
 ];
 
 export const COLORS: ProductColor[] = [
@@ -37,7 +32,7 @@ export const PRODUCTS: Product[] = [
     price: 25,
     category: 'Hijab',
     material: 'Premium Fabric',
-    images: ['/images/hijab/h1.png'],
+    images: ['/images/hijab/h1.jpeg'],
     colors: [COLORS[0], COLORS[1], COLORS[2]],
     features: ['Lightweight', 'Breathable', 'Elegant drape'],
     careInstructions: ['Hand wash cold', 'Dry flat'],
@@ -52,12 +47,13 @@ export const PRODUCTS: Product[] = [
     price: 28,
     category: 'Hijab',
     material: 'Premium Fabric',
-    images: ['/images/hijab/h2.png'],
+    images: ['/images/hijab/h2.jpeg'],
     colors: [COLORS[3], COLORS[4], COLORS[5]],
     features: ['Textured', 'Non-slip', 'Comfortable'],
     careInstructions: ['Machine wash delicate', 'Air dry'],
     dimensions: '180cm x 75cm',
-    inStock: true
+    inStock: true,
+    isBestseller: true
   },
   {
     id: '3',
@@ -66,7 +62,7 @@ export const PRODUCTS: Product[] = [
     price: 32,
     category: 'Hijab',
     material: 'Premium Fabric',
-    images: ['/images/hijab/h3.png'],
+    images: ['/images/hijab/h3.jpeg'],
     colors: [COLORS[6], COLORS[7], COLORS[8]],
     features: ['Luxurious sheen', 'Soft touch', 'Formal wear'],
     careInstructions: ['Dry clean recommended'],
@@ -81,7 +77,7 @@ export const PRODUCTS: Product[] = [
     price: 26,
     category: 'Hijab',
     material: 'Premium Fabric',
-    images: ['/images/hijab/h4.png'],
+    images: ['/images/hijab/h4.jpeg'],
     colors: [COLORS[9], COLORS[0], COLORS[1]],
     features: ['Stretchable', 'Pin-less style', 'Active wear'],
     careInstructions: ['Machine wash cold', 'Tumble dry low'],
@@ -102,36 +98,7 @@ export const PRODUCTS: Product[] = [
     dimensions: '190cm x 90cm',
     inStock: true
   },
-  {
-    id: '6',
-    name: 'Classic Hijab – Style 6',
-    description: 'Sophisticated design with a smooth finish.',
-    price: 30,
-    category: 'Hijab',
-    material: 'Premium Fabric',
-    images: ['/images/hijab/h6.png'],
-    colors: [COLORS[5], COLORS[6], COLORS[7]],
-    features: ['Smooth finish', 'Elegant', 'Opaque'],
-    careInstructions: ['Hand wash cold', 'Low steam iron'],
-    dimensions: '180cm x 70cm',
-    inStock: true,
-    isNew: true
-  },
-  {
-    id: '7',
-    name: 'Classic Hijab – Style 7',
-    description: 'A versatile piece for any wardrobe collection.',
-    price: 27,
-    category: 'Hijab',
-    material: 'Premium Fabric',
-    images: ['/images/hijab/h7.png'],
-    colors: [COLORS[8], COLORS[9], COLORS[0]],
-    features: ['Versatile', 'Durable', 'Easy to style'],
-    careInstructions: ['Machine wash warm', 'Air dry'],
-    dimensions: '180cm x 75cm',
-    inStock: true,
-    isBestseller: true
-  }
+  
 ];
 
 export const REVIEWS = [

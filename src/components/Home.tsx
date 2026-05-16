@@ -22,7 +22,7 @@ export const Home: React.FC = () => {
           className="absolute inset-0 z-0"
         >
           <img 
-            src="https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&q=80&w=2000" 
+            src="/images/hijab/h6.jpeg" 
             alt="Elegant Hijab Fashion" 
             className="w-full h-full object-cover brightness-[0.9]"
           />
@@ -76,7 +76,7 @@ export const Home: React.FC = () => {
           <h2 className="text-4xl md:text-5xl font-display italic">Shop by Category</h2>
         </div>
         
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div className="max-w-2xl mx-auto">
           {featuredStyles.map((cat, idx) => (
             <motion.div
               key={cat.slug}
@@ -86,7 +86,7 @@ export const Home: React.FC = () => {
               viewport={{ once: true }}
               className="group cursor-pointer"
             >
-              <Link to={`/products/${cat.slug}`} className="block relative aspect-[4/5] overflow-hidden bg-white border border-rose-light/10">
+              <Link to={`/products/${cat.slug}`} className="block relative aspect-[4/5] overflow-hidden bg-white border border-rose-light/10 shadow-sm">
                 <img 
                   src={cat.image} 
                   alt={cat.name} 
@@ -140,7 +140,7 @@ export const Home: React.FC = () => {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-12">
+        <div className={`grid gap-12 ${bestSellers.length === 1 ? 'grid-cols-1 max-w-md mx-auto' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'}`}>
           {bestSellers.map((product, idx) => (
             <motion.div
               key={product.id}

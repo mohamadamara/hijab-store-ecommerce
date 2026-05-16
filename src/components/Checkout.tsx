@@ -72,9 +72,9 @@ export const Checkout: React.FC = () => {
 
   if (!user) {
     return (
-      <div className="pt-40 pb-24 text-center px-6 min-h-screen bg-secondary flex items-center justify-center">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="max-w-md w-full bg-white p-12 border border-rose-light/10 shadow-xl">
-          <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-8">
+      <div className="pt-40 pb-24 text-center px-6 min-h-screen bg-gradient-to-br from-secondary via-rose-light/20 to-secondary flex items-center justify-center">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="max-w-md w-full bg-white/95 p-12 border border-primary/15 shadow-xl rounded-2xl">
+          <div className="w-20 h-20 bg-primary/15 rounded-full flex items-center justify-center mx-auto mb-8 ring-2 ring-primary/10">
             <LogIn size={32} className="text-primary" strokeWidth={1} />
           </div>
           <h2 className="text-3xl font-display italic mb-6">Authenticity Required</h2>
@@ -101,11 +101,11 @@ export const Checkout: React.FC = () => {
   }
 
   return (
-    <div className="pt-32 pb-24 bg-secondary min-h-screen">
+      <div className="pt-32 pb-24 bg-gradient-to-b from-secondary via-rose-light/10 to-secondary min-h-screen">
       <div className="max-w-7xl mx-auto px-6">
         <div className="mb-16 text-center text-dark">
-          <h1 className="text-4xl md:text-5xl font-display italic">Finalize Your Order</h1>
-          <p className="text-muted mt-4 font-light tracking-widest text-[10px] uppercase">Secure Elegant Checkout</p>
+          <h1 className="text-4xl md:text-5xl font-display italic text-primary">Finalize Your Order</h1>
+          <p className="text-accent mt-4 font-light tracking-widest text-[10px] uppercase">Secure Elegant Checkout</p>
         </div>
 
         <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-2 gap-24">
@@ -113,7 +113,7 @@ export const Checkout: React.FC = () => {
           <div className="space-y-16">
             {/* Contact Info */}
             <section>
-              <h2 className="text-xl font-display uppercase tracking-widest mb-10 border-b border-rose-light/10 pb-4">Contact Information</h2>
+              <h2 className="text-xl font-display uppercase tracking-widest mb-10 border-b border-primary/20 pb-4 text-primary">Contact Information</h2>
               <div className="space-y-6">
                 <div>
                   <label className="block text-[10px] uppercase tracking-widest text-muted mb-3">Email Address</label>
@@ -121,7 +121,7 @@ export const Checkout: React.FC = () => {
                     disabled 
                     type="email" 
                     value={user.email || ''}
-                    className="input-field w-full bg-secondary/50 text-muted opacity-80" 
+                    className="input-field w-full bg-secondary/40 text-muted opacity-90 border-primary/20" 
                   />
                 </div>
                 <div>
@@ -141,7 +141,7 @@ export const Checkout: React.FC = () => {
 
             {/* Shipping Info */}
             <section>
-              <h2 className="text-xl font-display uppercase tracking-widest mb-10 border-b border-rose-light/10 pb-4">Shipping Destination</h2>
+              <h2 className="text-xl font-display uppercase tracking-widest mb-10 border-b border-primary/20 pb-4 text-primary">Shipping Destination</h2>
               <div className="grid grid-cols-2 gap-8">
                 <div className="col-span-1">
                   <label className="block text-[10px] uppercase tracking-widest text-muted mb-3">First Name</label>
@@ -168,11 +168,11 @@ export const Checkout: React.FC = () => {
 
             {/* Payment Method */}
             <section>
-              <h2 className="text-xl font-display uppercase tracking-widest mb-10 border-b border-rose-light/10 pb-4">Payment Method</h2>
+              <h2 className="text-xl font-display uppercase tracking-widest mb-10 border-b border-primary/20 pb-4 text-primary">Payment Method</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div 
                   onClick={() => setPaymentMethod('card')}
-                  className={`p-8 border cursor-pointer transition-all flex flex-col items-center space-y-6 ${paymentMethod === 'card' ? 'border-primary bg-white shadow-xl' : 'border-rose-light/20'}`}
+                  className={`p-8 border cursor-pointer transition-all flex flex-col items-center space-y-6 rounded-xl ${paymentMethod === 'card' ? 'border-primary bg-primary/5 shadow-xl' : 'border-rose-light/20 bg-white/70 hover:bg-white'}`}
                 >
                   <div className={`w-12 h-12 rounded-full flex items-center justify-center ${paymentMethod === 'card' ? 'bg-primary text-white' : 'bg-rose-light/10 text-muted'}`}>
                     <CreditCard size={24} strokeWidth={1.2} />
@@ -185,7 +185,7 @@ export const Checkout: React.FC = () => {
 
                 <div 
                   onClick={() => setPaymentMethod('bank_transfer')}
-                  className={`p-8 border cursor-pointer transition-all flex flex-col items-center space-y-6 ${paymentMethod === 'bank_transfer' ? 'border-primary bg-white shadow-xl' : 'border-rose-light/20'}`}
+                  className={`p-8 border cursor-pointer transition-all flex flex-col items-center space-y-6 rounded-xl ${paymentMethod === 'bank_transfer' ? 'border-primary bg-primary/5 shadow-xl' : 'border-rose-light/20 bg-white/70 hover:bg-white'}`}
                 >
                   <div className={`w-12 h-12 rounded-full flex items-center justify-center ${paymentMethod === 'bank_transfer' ? 'bg-primary text-white' : 'bg-rose-light/10 text-muted'}`}>
                     <Landmark size={24} strokeWidth={1.2} />
@@ -201,14 +201,14 @@ export const Checkout: React.FC = () => {
 
           {/* Right Column: Summary */}
           <div>
-            <div className="bg-white border border-rose-light/10 p-10 lg:sticky lg:top-32 shadow-sm">
-              <h2 className="text-xl font-display uppercase tracking-widest mb-10 border-b border-rose-light/10 pb-4">Order Review</h2>
+            <div className="bg-white/95 border border-primary/15 p-10 lg:sticky lg:top-32 shadow-sm rounded-2xl">
+              <h2 className="text-xl font-display uppercase tracking-widest mb-10 border-b border-primary/20 pb-4 text-primary">Order Review</h2>
               
               <div className="max-h-96 overflow-y-auto pr-4 mb-10 space-y-8 scrollbar-thin">
                 {cart.map(item => (
                   <div key={`${item.id}-${item.selectedColor.name}`} className="flex gap-6">
                     <div className="w-16 h-20 shrink-0 border border-rose-light/5">
-                      <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
+                      <img src={item.images?.[0]} alt={item.name} className="w-full h-full object-cover" />
                     </div>
                     <div className="flex-grow">
                       <p className="text-[10px] uppercase tracking-widest font-bold text-accent mb-1">{item.name}</p>
@@ -219,7 +219,7 @@ export const Checkout: React.FC = () => {
                 ))}
               </div>
 
-              <div className="space-y-4 mb-10 pt-10 border-t border-rose-light/10">
+              <div className="space-y-4 mb-10 pt-10 border-t border-primary/20">
                 <div className="flex justify-between text-sm tracking-widest text-muted">
                   <span>Subtotal</span>
                   <span>${cartTotal.toLocaleString()}</span>
@@ -228,7 +228,7 @@ export const Checkout: React.FC = () => {
                   <span>Standard Shipping</span>
                   <span className="text-primary font-medium tracking-normal italic uppercase text-[9px]">Complementary</span>
                 </div>
-                <div className="flex justify-between font-display text-3xl pt-8 border-t border-rose-light/10">
+                <div className="flex justify-between font-display text-3xl pt-8 border-t border-primary/20">
                   <span>Payable</span>
                   <span className="text-primary">${cartTotal.toLocaleString()}</span>
                 </div>
@@ -250,7 +250,7 @@ export const Checkout: React.FC = () => {
                 )}
               </button>
 
-              <div className="mt-8 space-y-6 pt-6 bg-secondary/30 p-6">
+              <div className="mt-8 space-y-6 pt-6 bg-gradient-to-r from-secondary/40 to-rose-light/20 p-6 rounded-xl border border-primary/10">
                  <div className="flex items-center space-x-4">
                     <CheckCircle2 size={16} className="text-green-500" />
                     <span className="text-[9px] uppercase tracking-widest text-muted">Money-back Guarantee</span>

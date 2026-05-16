@@ -1,0 +1,6 @@
+- [x] Review category/product source files for Isdal references and layout dependencies
+- [x] Update constants and components so catalog is Hijab-only and sections remain organized
+- [x] Update Home first-page category image display to a centered Hijab-only layout
+- [ ] Add another Best Seller product so Home page shows more than one best-seller card
+- [ ] Run a quick project check/build to ensure no broken references
+- [ ] Summarize exact changes made

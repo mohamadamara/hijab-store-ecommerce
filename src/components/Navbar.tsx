@@ -49,7 +49,6 @@ export const Navbar: React.FC = () => {
               <div className="absolute top-full -left-4 pt-4 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300">
                 <div className="bg-white border border-rose-light/20 shadow-xl py-4 min-w-[180px]">
                   <Link to="/products/Hijab" className="block px-6 py-2 text-[10px] uppercase tracking-widest hover:bg-secondary hover:text-primary">Hijab</Link>
-                  <Link to="/products/Isdal" className="block px-6 py-2 text-[10px] uppercase tracking-widest hover:bg-secondary hover:text-primary">Isdal</Link>
                 </div>
               </div>
             </div>
@@ -179,7 +178,7 @@ export const Navbar: React.FC = () => {
                 
                 <div className="space-y-4 pt-4 border-t border-rose-light/10">
                   <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-muted px-1">By Category</span>
-                  {['Hijab', 'Isdal'].map(category => (
+                  {['Hijab'].map(category => (
                     <Link key={category} to={`/products/${category}`} className="block text-lg font-display uppercase tracking-wider text-dark/70 hover:text-primary">{category}</Link>
                   ))}
                 </div>

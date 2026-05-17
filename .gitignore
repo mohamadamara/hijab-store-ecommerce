@@ -4,5 +4,15 @@ dist/
 coverage/
 .DS_Store
 *.log
-.env*
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+functions/.env
+functions/.env.local
+functions/.env.development.local
+functions/.env.test.local
+functions/.env.production.local
 !.env.example
+!functions/.env.example

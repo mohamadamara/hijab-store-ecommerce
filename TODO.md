@@ -1,6 +1,6 @@
-- [x] Review category/product source files for Isdal references and layout dependencies
-- [x] Update constants and components so catalog is Hijab-only and sections remain organized
-- [x] Update Home first-page category image display to a centered Hijab-only layout
-- [ ] Add another Best Seller product so Home page shows more than one best-seller card
-- [ ] Run a quick project check/build to ensure no broken references
-- [ ] Summarize exact changes made
+- [ ] Update `.gitignore` to explicitly ignore root and functions env files while keeping only example files tracked
+- [ ] Search project for hardcoded Firebase/PayPal keys and confirm env-based usage
+- [ ] Update `README.md` with secure env setup, deployment secret handling, and verification steps
+- [ ] Update `.env.example` and `functions/.env.example` with full placeholder keys (if tool policy allows)
+- [ ] Run validation commands (`npm run lint`, `npm run build`, `npm --prefix functions run build`)
+- [ ] Summarize security hardening changes and remaining manual actions

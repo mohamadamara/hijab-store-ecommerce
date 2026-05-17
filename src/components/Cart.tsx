@@ -52,7 +52,7 @@ export const Cart: React.FC = () => {
                   className="flex flex-col sm:flex-row items-center gap-8 py-8 border-b border-rose-light/10 group"
                 >
                   <Link to={`/product/${item.id}`} className="w-32 aspect-[3/4] overflow-hidden shrink-0 border border-rose-light/10">
-                    <img src={item.image} alt={item.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                    <img src={item.images?.[0]} alt={item.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
                   </Link>
                   
                   <div className="flex-grow text-center sm:text-left space-y-2">

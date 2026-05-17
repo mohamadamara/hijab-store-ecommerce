@@ -33,14 +33,10 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
             : item
         );
       }
-      return [...prev, { 
-        id: product.id, 
-        name: product.name, 
-        price: product.price, 
-        quantity, 
-        image: product.images[0], 
+      return [...prev, {
+        ...product,
+        quantity,
         selectedColor: color,
-        category: product.category
       }];
     });
   };

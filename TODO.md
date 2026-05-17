@@ -1,6 +1,10 @@
-- [ ] Update `.gitignore` to explicitly ignore root and functions env files while keeping only example files tracked
-- [ ] Search project for hardcoded Firebase/PayPal keys and confirm env-based usage
-- [ ] Update `README.md` with secure env setup, deployment secret handling, and verification steps
+- [x] Update `.gitignore` to explicitly ignore root and functions env files while keeping only example files tracked
+- [x] Search project for hardcoded Firebase/PayPal keys and confirm env-based usage
+- [x] Update `README.md` with secure env setup, deployment secret handling, and verification steps
 - [ ] Update `.env.example` and `functions/.env.example` with full placeholder keys (if tool policy allows)
-- [ ] Run validation commands (`npm run lint`, `npm run build`, `npm --prefix functions run build`)
-- [ ] Summarize security hardening changes and remaining manual actions
+- [x] Run validation commands (`npm run lint`, `npm run build`, `npm --prefix functions run build`)
+- [x] Summarize security hardening changes and remaining manual actions
+- [ ] Read `README.md` and `src/firebase.ts` to confirm required env names
+- [ ] Create root `.env` with required frontend keys (user to fill real values)
+- [ ] Add defensive env validation in `src/firebase.ts` to prevent silent blank screen
+- [ ] Re-check dev startup and confirm rendering path

@@ -8,3 +8,6 @@
 - [ ] Create root `.env` with required frontend keys (user to fill real values)
 - [ ] Add defensive env validation in `src/firebase.ts` to prevent silent blank screen
 - [ ] Re-check dev startup and confirm rendering path
+- [ ] Harden Google sign-in flow with popup fallback to redirect
+- [ ] Run TypeScript check (`npm run lint`)
+- [ ] Summarize auth bug fix and verification status

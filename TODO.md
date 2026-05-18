@@ -11,3 +11,6 @@
 - [ ] Harden Google sign-in flow with popup fallback to redirect
 - [ ] Run TypeScript check (`npm run lint`)
 - [ ] Summarize auth bug fix and verification status
+- [ ] Switch production auth flow to redirect-first for Google sign-in
+- [ ] Run lint after production auth flow update
+- [ ] Summarize Firebase/Vercel config checks required for production sign-in

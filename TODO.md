@@ -1,16 +1,10 @@
-- [x] Update `.gitignore` to explicitly ignore root and functions env files while keeping only example files tracked
-- [x] Search project for hardcoded Firebase/PayPal keys and confirm env-based usage
-- [x] Update `README.md` with secure env setup, deployment secret handling, and verification steps
-- [ ] Update `.env.example` and `functions/.env.example` with full placeholder keys (if tool policy allows)
-- [x] Run validation commands (`npm run lint`, `npm run build`, `npm --prefix functions run build`)
-- [x] Summarize security hardening changes and remaining manual actions
-- [ ] Read `README.md` and `src/firebase.ts` to confirm required env names
-- [ ] Create root `.env` with required frontend keys (user to fill real values)
-- [ ] Add defensive env validation in `src/firebase.ts` to prevent silent blank screen
-- [ ] Re-check dev startup and confirm rendering path
-- [ ] Harden Google sign-in flow with popup fallback to redirect
-- [ ] Run TypeScript check (`npm run lint`)
-- [ ] Summarize auth bug fix and verification status
-- [ ] Switch production auth flow to redirect-first for Google sign-in
-- [ ] Run lint after production auth flow update
-- [ ] Summarize Firebase/Vercel config checks required for production sign-in
+# Auth Production Bug Fix TODO
+
+- [x] Update `src/AuthContext.tsx`:
+  - [x] Add `getRedirectResult` handling on app load with logs
+  - [x] Add safe Firestore user sync helper with validation + try/catch + logs
+  - [x] Harden `onAuthStateChanged` with try/catch/finally and guaranteed loading update
+  - [x] Ensure admin check runs for signed-in users consistently
+  - [x] Add robust error handling/logging for sign-in and logout paths
+- [x] Run `npm run build` to validate TypeScript/build (build output shows all modules transformed; no TypeScript errors observed)
+- [x] Update TODO status and summarize all changes + root causes

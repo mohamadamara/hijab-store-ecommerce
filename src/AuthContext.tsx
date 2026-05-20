@@ -1,17 +1,18 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { 
-  onAuthStateChanged, 
-  signInWithPopup, 
+import {
+  onAuthStateChanged,
+  signInWithPopup,
   signInWithRedirect,
-  GoogleAuthProvider, 
-  signOut, 
-  User 
+  getRedirectResult,
+  GoogleAuthProvider,
+  signOut,
+  User
 } from 'firebase/auth';
-import { 
-  doc, 
-  setDoc, 
-  getDoc, 
-  serverTimestamp 
+import {
+  doc,
+  setDoc,
+  getDoc,
+  serverTimestamp
 } from 'firebase/firestore';
 import { auth, db } from './firebase';
 
@@ -30,34 +31,82 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      setUser(user);
-      if (user) {
-        // Sync user profile to Firestore
-        const userRef = doc(db, 'users', user.uid);
-        const userDoc = await getDoc(userRef);
-        
-        if (!userDoc.exists()) {
-          await setDoc(userRef, {
-            userId: user.uid,
-            email: user.email,
-            displayName: user.displayName,
-            photoURL: user.photoURL,
-            role: 'customer',
-            createdAt: serverTimestamp()
-          });
-        } else {
-          // Check if admin
-          // The rules also handle this, but for UI we check her
-          // In production we would check a custom claim or a specific admin doc
-          const adminDoc = await getDoc(doc(db, 'admins', user.uid));
-          setIsAdmin(adminDoc.exists() || user.email === "fozi.saiedahmad@gmail.com");
-        }
+  const syncUserToFirestore = async (firebaseUser: User | null) => {
+    if (!firebaseUser?.uid) {
+      console.error('[Auth] Invalid user passed to syncUserToFirestore:', firebaseUser);
+      return;
+    }
+
+    const userRef = doc(db, 'users', firebaseUser.uid);
+
+    try {
+      const userDoc = await getDoc(userRef);
+
+      if (!userDoc.exists()) {
+        await setDoc(userRef, {
+          userId: firebaseUser.uid,
+          email: firebaseUser.email ?? null,
+          displayName: firebaseUser.displayName ?? null,
+          photoURL: firebaseUser.photoURL ?? null,
+          role: 'customer',
+          createdAt: serverTimestamp()
+        });
+        console.log(`[Auth] Created Firestore user document for uid=${firebaseUser.uid}`);
       } else {
-        setIsAdmin(false);
+        await setDoc(
+          userRef,
+          {
+            email: firebaseUser.email ?? null,
+            displayName: firebaseUser.displayName ?? null,
+            photoURL: firebaseUser.photoURL ?? null,
+            lastLoginAt: serverTimestamp()
+          },
+          { merge: true }
+        );
+        console.log(`[Auth] Updated Firestore user document for uid=${firebaseUser.uid}`);
       }
-      setLoading(false);
+    } catch (error) {
+      console.error('[Auth] Failed writing user document to Firestore:', error);
+      throw error;
+    }
+  };
+
+  useEffect(() => {
+    const handleRedirectResult = async () => {
+      try {
+        const result = await getRedirectResult(auth);
+        if (result?.user) {
+          console.log('[Auth] Redirect sign-in completed for:', result.user.email);
+        } else {
+          console.log('[Auth] No redirect sign-in result found on load.');
+        }
+      } catch (error) {
+        console.error('[Auth] getRedirectResult failed:', error);
+      }
+    };
+
+    void handleRedirectResult();
+
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      try {
+        setUser(currentUser);
+
+        if (currentUser) {
+          await syncUserToFirestore(currentUser);
+
+          // Check if admin
+          // The rules also handle this, but for UI we check here
+          // In production we would check a custom claim or a specific admin doc
+          const adminDoc = await getDoc(doc(db, 'admins', currentUser.uid));
+          setIsAdmin(adminDoc.exists() || currentUser.email === 'fozi.saiedahmad@gmail.com');
+        } else {
+          setIsAdmin(false);
+        }
+      } catch (error) {
+        console.error('[Auth] Error inside onAuthStateChanged handler:', error);
+      } finally {
+        setLoading(false);
+      }
     });
 
     return () => unsubscribe();
@@ -70,12 +119,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       window.location.hostname === '127.0.0.1';
 
     if (!isLocalhost) {
-      await signInWithRedirect(auth, provider);
+      try {
+        console.log('[Auth] Using signInWithRedirect in non-local environment.');
+        await signInWithRedirect(auth, provider);
+      } catch (error) {
+        console.error('[Auth] signInWithRedirect failed:', error);
+        throw error;
+      }
       return;
     }
 
     try {
       await signInWithPopup(auth, provider);
+      console.log('[Auth] signInWithPopup succeeded.');
     } catch (error: any) {
       const code = error?.code as string | undefined;
       const shouldFallbackToRedirect = [
@@ -86,17 +142,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       ].includes(code || '');
 
       if (shouldFallbackToRedirect) {
-        await signInWithRedirect(auth, provider);
-        return;
+        try {
+          console.warn('[Auth] Popup flow failed, falling back to redirect:', code);
+          await signInWithRedirect(auth, provider);
+          return;
+        } catch (redirectError) {
+          console.error('[Auth] Redirect fallback failed:', redirectError);
+          throw redirectError;
+        }
       }
 
-      console.error("Auth Error:", error);
+      console.error('[Auth] signInWithPopup failed:', error);
       throw error;
     }
   };
 
   const logout = async () => {
-    await signOut(auth);
+    try {
+      await signOut(auth);
+      console.log('[Auth] User signed out successfully.');
+    } catch (error) {
+      console.error('[Auth] Sign out failed:', error);
+      throw error;
+    }
   };
 
   return (

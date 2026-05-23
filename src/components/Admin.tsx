@@ -37,12 +37,23 @@ export const Admin: React.FC = () => {
 
     const q = query(collection(db, 'orders'), orderBy('createdAt', 'desc'));
     const unsubscribe = onSnapshot(q, (snapshot) => {
-      const ordersData = snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data(),
-        // Format date for display
-        dateFormatted: doc.data().createdAt?.toDate().toLocaleDateString() || 'Pending...'
-      }));
+      const ordersData = snapshot.docs.map(doc => {
+        const data: any = doc.data();
+        const totalValue = typeof data.total === 'number' ? data.total : data.amount;
+        const itemsCount = Array.isArray(data.items)
+          ? data.items.reduce((sum: number, item: any) => sum + Number(item.quantity || 0), 0)
+          : 0;
+
+        return {
+          id: doc.id,
+          ...data,
+          total: totalValue,
+          customer: data.customerInfo?.name || 'Guest',
+          itemsCount,
+          dateFormatted: data.createdAt?.toDate().toLocaleDateString() || 'Pending...',
+          paypalTransactionId: data.paypalTransactionId || data.paypalCaptureId || '-'
+        };
+      });
       setOrders(ordersData);
       setLoading(false);
     }, (error) => {
@@ -283,17 +294,18 @@ export const Admin: React.FC = () => {
                           <div>
                              <h4 className="text-lg font-display tracking-widest mb-1">{order.id}</h4>
                              <p className="text-[10px] text-muted uppercase tracking-widest font-bold">{order.customer}</p>
+                             <p className="text-[9px] text-muted tracking-widest">TXN: {order.paypalTransactionId}</p>
                           </div>
                        </div>
                        
                        <div className="flex items-center justify-between w-full md:w-auto gap-12 text-center">
                           <div className="space-y-1">
                              <p className="text-[8px] uppercase tracking-widest text-muted">Amount</p>
-                             <p className="text-sm font-bold text-primary">${order.total}</p>
+                             <p className="text-sm font-bold text-primary">${Number(order.total || 0).toLocaleString()}</p>
                           </div>
                           <div className="space-y-1">
                              <p className="text-[8px] uppercase tracking-widest text-muted">Items</p>
-                             <p className="text-sm font-bold text-dark">{order.items} Pieces</p>
+                             <p className="text-sm font-bold text-dark">{order.itemsCount} Pieces</p>
                           </div>
                           <div className="space-y-1">
                              <p className="text-[8px] uppercase tracking-widest text-muted">Fulfillment</p>

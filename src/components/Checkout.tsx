@@ -1,16 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useCart } from '../CartContext';
-import { useAuth } from '../AuthContext';
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '../firebase';
 import { PayPalButtons, PayPalScriptProvider } from '@paypal/react-paypal-js';
-import { motion } from 'motion/react';
-import { CheckCircle2, ShieldCheck, Truck, ArrowRight, LogIn } from 'lucide-react';
+import { CheckCircle2, ShieldCheck, Truck, ArrowRight } from 'lucide-react';
 
 export const Checkout: React.FC = () => {
   const { cart, cartTotal, clearCart } = useCart();
-  const { user, signInWithGoogle } = useAuth();
   const navigate = useNavigate();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderContext, setOrderContext] = useState<{ firebaseOrderId: string; paypalOrderId: string } | null>(null);
@@ -18,23 +15,13 @@ export const Checkout: React.FC = () => {
   const [formData, setFormData] = useState({
     firstName: '',
     lastName: '',
+    email: '',
     address: '',
     city: '',
     country: 'United Kingdom',
     postalCode: '',
     phone: ''
   });
-
-  useEffect(() => {
-    if (user && user.displayName) {
-      const names = user.displayName.split(' ');
-      setFormData(prev => ({
-        ...prev,
-        firstName: names[0] || '',
-        lastName: names.slice(1).join(' ') || ''
-      }));
-    }
-  }, [user]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -44,6 +31,7 @@ export const Checkout: React.FC = () => {
     return Boolean(
       formData.firstName.trim() &&
       formData.lastName.trim() &&
+      formData.email.trim() &&
       formData.address.trim() &&
       formData.city.trim() &&
       formData.postalCode.trim() &&
@@ -57,7 +45,7 @@ export const Checkout: React.FC = () => {
       throw new Error('Please complete shipping and phone details before payment.');
     }
 
-    const createOrderFn = httpsCallable(functions, 'createPayPalOrder');
+    const createOrderFn = httpsCallable(functions, 'createPayPalOrder', { timeout: 30000 });
     const payload = {
       items: cart.map(item => ({
         productId: item.id,
@@ -65,7 +53,7 @@ export const Checkout: React.FC = () => {
       })),
       customerInfo: {
         name: `${formData.firstName} ${formData.lastName}`.trim(),
-        email: user?.email || '',
+        email: formData.email.trim(),
         phone: formData.phone,
         address: `${formData.address}, ${formData.city}, ${formData.postalCode}, ${formData.country}`
       }
@@ -76,27 +64,6 @@ export const Checkout: React.FC = () => {
     setOrderContext(data);
     return data;
   };
-
-  if (!user) {
-    return (
-      <div className="pt-40 pb-24 text-center px-6 min-h-screen bg-gradient-to-br from-secondary via-rose-light/20 to-secondary flex items-center justify-center">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="max-w-md w-full bg-white/95 p-12 border border-primary/15 shadow-xl rounded-2xl">
-          <div className="w-20 h-20 bg-primary/15 rounded-full flex items-center justify-center mx-auto mb-8 ring-2 ring-primary/10">
-            <LogIn size={32} className="text-primary" strokeWidth={1} />
-          </div>
-          <h2 className="text-3xl font-display italic mb-6">Authenticity Required</h2>
-          <p className="text-muted font-light mb-10 leading-relaxed italic text-sm">
-            Please sign in to complete your purchase and enjoy a personalized shopping experience.
-          </p>
-          <button onClick={signInWithGoogle} className="btn-primary w-full py-4 flex items-center justify-center space-x-3">
-             <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/action/google.svg" className="w-5 h-5 bg-white rounded-full p-0.5" alt="Google" />
-             <span>Continue with Google</span>
-          </button>
-          <Link to="/cart" className="block mt-8 text-[10px] uppercase tracking-widest text-muted hover:text-primary">Back to Bag</Link>
-        </motion.div>
-      </div>
-    );
-  }
 
   if (cart.length === 0) {
     return (
@@ -124,22 +91,25 @@ export const Checkout: React.FC = () => {
               <div className="space-y-6">
                 <div>
                   <label className="block text-[10px] uppercase tracking-widest text-muted mb-3">Email Address</label>
-                  <input 
-                    disabled 
-                    type="email" 
-                    value={user.email || ''}
-                    className="input-field w-full bg-secondary/40 text-muted opacity-90 border-primary/20" 
+                  <input
+                    required
+                    type="email"
+                    name="email"
+                    value={formData.email}
+                    onChange={handleInputChange}
+                    className="input-field w-full"
+                    placeholder="you@example.com"
                   />
                 </div>
                 <div>
                   <label className="block text-[10px] uppercase tracking-widest text-muted mb-3">Phone Number</label>
-                  <input 
-                    required 
-                    type="tel" 
+                  <input
+                    required
+                    type="tel"
                     name="phone"
                     value={formData.phone}
                     onChange={handleInputChange}
-                    className="input-field w-full" 
+                    className="input-field w-full"
                     placeholder="+44 7000 000000"
                   />
                 </div>
@@ -192,7 +162,7 @@ export const Checkout: React.FC = () => {
           <div>
             <div className="bg-white/95 border border-primary/15 p-10 lg:sticky lg:top-32 shadow-sm rounded-2xl">
               <h2 className="text-xl font-display uppercase tracking-widest mb-10 border-b border-primary/20 pb-4 text-primary">Order Review</h2>
-              
+
               <div className="max-h-96 overflow-y-auto pr-4 mb-10 space-y-8 scrollbar-thin">
                 {cart.map(item => (
                   <div key={`${item.id}-${item.selectedColor.name}`} className="flex gap-6">
@@ -224,12 +194,6 @@ export const Checkout: React.FC = () => {
               </div>
 
               <div className="space-y-4">
-                <div className="btn-primary w-full h-16 flex items-center justify-center space-x-4 shadow-xl group cursor-default">
-                  <ShieldCheck size={20} strokeWidth={1.5} />
-                  <span>Pay Securely with PayPal</span>
-                  <ArrowRight size={18} className="group-hover:translate-x-2 transition-transform duration-500" />
-                </div>
-
                 <div className="p-4 border border-primary/20 rounded-xl bg-white">
                   <PayPalScriptProvider
                     options={{
@@ -238,6 +202,11 @@ export const Checkout: React.FC = () => {
                       intent: 'capture'
                     }}
                   >
+                    {!import.meta.env.VITE_PAYPAL_CLIENT_ID && (
+                      <p className="text-xs text-red-700 border border-red-200 bg-red-50 p-3 rounded-lg mb-3">
+                        Missing VITE_PAYPAL_CLIENT_ID in root .env. Restart dev server after setting it.
+                      </p>
+                    )}
                     <PayPalButtons
                       style={{ layout: 'vertical', shape: 'pill' }}
                       disabled={isSubmitting || !validateShipping() || !cart.length}
@@ -280,6 +249,13 @@ export const Checkout: React.FC = () => {
                       onError={(error) => {
                         const message = error instanceof Error ? error.message : 'PayPal error occurred.';
                         setCheckoutError(message);
+                      }}
+                      onClick={async () => {
+                        try {
+                          setCheckoutError('');
+                        } catch {
+                          // no-op
+                        }
                       }}
                     />
                   </PayPalScriptProvider>

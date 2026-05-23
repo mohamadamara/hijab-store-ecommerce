@@ -13,7 +13,7 @@ import { About } from './components/About.tsx';
 import { Contact } from './components/Contact.tsx';
 import { Profile } from './components/Profile.tsx';
 import { CartProvider } from './CartContext';
-import { AuthProvider } from './AuthContext';
+import { AuthProvider, useAuth } from './AuthContext';
 
 // Scroll to top on route change
 const ScrollToTop = () => {
@@ -24,15 +24,38 @@ const ScrollToTop = () => {
   return null;
 };
 
-// Placeholder for other pages to avoid errors until built
-const Placeholder = ({ title }: { title: string }) => (
-  <div className="pt-32 pb-20 min-h-screen flex items-center justify-center bg-secondary">
-    <div className="text-center">
-      <h1 className="text-4xl font-display mb-4 uppercase tracking-widest">{title}</h1>
-      <p className="text-muted italic">This section is being curated for your experience.</p>
-    </div>
-  </div>
-);
+const ProtectedAdminRoute: React.FC = () => {
+  const { user, isAdmin, accessDenied, loading, signInWithGoogle } = useAuth();
+
+  useEffect(() => {
+    if (!loading && !user && !accessDenied) {
+      void signInWithGoogle();
+    }
+  }, [loading, user, accessDenied, signInWithGoogle]);
+
+  if (loading) {
+    return <div className="pt-40 text-center font-display italic">Authenticating...</div>;
+  }
+
+  if (accessDenied) {
+    return (
+      <div className="pt-40 pb-24 text-center px-6 min-h-screen bg-secondary flex items-center justify-center">
+        <div className="max-w-md w-full bg-white p-12 border border-rose-light/10 shadow-2xl">
+          <h2 className="text-3xl font-display italic mb-6">Access Denied</h2>
+          <p className="text-muted font-light leading-relaxed italic text-sm">
+            You are not authorized to access the admin panel.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user || !isAdmin) {
+    return <div className="pt-40 text-center font-display italic">Redirecting to Google login...</div>;
+  }
+
+  return <Admin />;
+};
 
 function App() {
   return (
@@ -53,7 +76,7 @@ function App() {
               <Route path="/confirmation" element={<Confirmation />} />
               <Route path="/about" element={<About />} />
               <Route path="/contact" element={<Contact />} />
-              <Route path="/admin" element={<Admin />} />
+              <Route path="/admin" element={<ProtectedAdminRoute />} />
               <Route path="/profile" element={<Profile />} />
             </Routes>
           </main>

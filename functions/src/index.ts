@@ -157,11 +157,8 @@ async function calculateTrustedOrder(items: CartInputItem[]) {
 }
 
 export const createPayPalOrder = onCall({cors: true}, async (request) => {
-  if (!request.auth?.uid) {
-    throw new HttpsError("unauthenticated", "You must be logged in.");
-  }
-
   const cartItems = (request.data?.items || []) as CartInputItem[];
+  const customerInfoInput = request.data?.customerInfo || {};
   const {total, currency, trustedItems} = await calculateTrustedOrder(cartItems);
   const accessToken = await getPayPalAccessToken();
 
@@ -197,13 +194,26 @@ export const createPayPalOrder = onCall({cors: true}, async (request) => {
     throw new HttpsError("internal", "PayPal order ID missing.");
   }
 
+  const providedName = String(customerInfoInput.name || "").trim();
+  const providedEmail = String(customerInfoInput.email || "").trim();
+  const providedPhone = String(customerInfoInput.phone || "").trim();
+  const providedAddress = String(customerInfoInput.address || "").trim();
+
   const orderRef = await db.collection("orders").add({
-    userId: request.auth.uid,
+    userId: request.auth?.uid || null,
     items: trustedItems,
+    total,
     amount: total,
     currency,
     status: "created",
+    customerInfo: {
+      name: providedName || "Guest",
+      email: providedEmail || null,
+      phone: providedPhone || null,
+      address: providedAddress || null,
+    },
     paypalOrderId: paypalData.id,
+    paypalTransactionId: null,
     createdAt: FieldValue.serverTimestamp(),
     updatedAt: FieldValue.serverTimestamp(),
   });
@@ -215,10 +225,6 @@ export const createPayPalOrder = onCall({cors: true}, async (request) => {
 });
 
 export const capturePayPalOrder = onCall({cors: true}, async (request) => {
-  if (!request.auth?.uid) {
-    throw new HttpsError("unauthenticated", "You must be logged in.");
-  }
-
   const firebaseOrderId = String(request.data?.firebaseOrderId || "").trim();
   const paypalOrderId = String(request.data?.paypalOrderId || "").trim();
 
@@ -234,17 +240,20 @@ export const capturePayPalOrder = onCall({cors: true}, async (request) => {
   }
 
   const order = orderSnap.data() as {
-    userId: string;
+    userId: string | null;
     amount: number;
+    total?: number;
     currency: string;
     paypalOrderId: string;
     status: string;
     paypalCaptureId?: string | null;
+    customerInfo?: {
+      name?: string | null;
+      email?: string | null;
+      phone?: string | null;
+      address?: string | null;
+    };
   };
-
-  if (order.userId !== request.auth.uid) {
-    throw new HttpsError("permission-denied", "You do not own this order.");
-  }
 
   if (order.paypalOrderId !== paypalOrderId) {
     throw new HttpsError("invalid-argument", "PayPal order mismatch.");
@@ -298,12 +307,17 @@ export const capturePayPalOrder = onCall({cors: true}, async (request) => {
   const capture = captureData.purchase_units?.[0]?.payments?.captures?.[0];
   const paidValue = Number(capture?.amount?.value || 0);
   const paidCurrency = String(capture?.amount?.currency_code || "");
+  const payerName = ((captureData as any)?.payer?.name?.given_name && (captureData as any)?.payer?.name?.surname) ?
+    `${(captureData as any).payer.name.given_name} ${(captureData as any).payer.name.surname}`.trim() :
+    String((captureData as any)?.payer?.name?.given_name || order.customerInfo?.name || "Guest");
+  const payerEmail = String((captureData as any)?.payer?.email_address || order.customerInfo?.email || "");
 
   if (status !== "COMPLETED") {
     throw new HttpsError("failed-precondition", `PayPal capture not completed: ${status || "unknown"}`);
   }
 
-  if (Number(order.amount.toFixed(2)) !== Number(paidValue.toFixed(2))) {
+  const trustedAmount = Number((order.total ?? order.amount).toFixed(2));
+  if (trustedAmount !== Number(paidValue.toFixed(2))) {
     throw new HttpsError("failed-precondition", "Paid amount does not match order amount.");
   }
 
@@ -313,7 +327,16 @@ export const capturePayPalOrder = onCall({cors: true}, async (request) => {
 
   await orderRef.update({
     status: "paid",
+    total: order.total ?? order.amount,
+    amount: order.total ?? order.amount,
+    customerInfo: {
+      name: payerName || "Guest",
+      email: payerEmail || null,
+      phone: order.customerInfo?.phone || null,
+      address: order.customerInfo?.address || null,
+    },
     paypalCaptureId: capture?.id || null,
+    paypalTransactionId: capture?.id || null,
     paypalCaptureData: captureData,
     updatedAt: FieldValue.serverTimestamp(),
   });

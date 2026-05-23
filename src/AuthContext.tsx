@@ -19,6 +19,7 @@ import { auth, db } from './firebase';
 interface AuthContextType {
   user: User | null;
   isAdmin: boolean;
+  accessDenied: boolean;
   loading: boolean;
   signInWithGoogle: () => Promise<void>;
   logout: () => Promise<void>;
@@ -30,6 +31,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [accessDenied, setAccessDenied] = useState(false);
+  const adminEmail = (import.meta.env.VITE_ADMIN_EMAIL || '').toLowerCase().trim();
 
   const syncUserToFirestore = async (firebaseUser: User | null) => {
     if (!firebaseUser?.uid) {
@@ -94,12 +97,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (currentUser) {
           await syncUserToFirestore(currentUser);
 
-          // Check if admin
-          // The rules also handle this, but for UI we check here
-          // In production we would check a custom claim or a specific admin doc
+          const currentEmail = (currentUser.email || '').toLowerCase().trim();
+          const isOwnerByEnv = Boolean(adminEmail && currentEmail === adminEmail);
           const adminDoc = await getDoc(doc(db, 'admins', currentUser.uid));
-          setIsAdmin(adminDoc.exists() || currentUser.email === 'fozi.saiedahmad@gmail.com');
+          const resolvedAdmin = isOwnerByEnv || adminDoc.exists();
+
+          if (!resolvedAdmin) {
+            setAccessDenied(true);
+            setIsAdmin(false);
+            await signOut(auth);
+            setUser(null);
+          } else {
+            setAccessDenied(false);
+            setIsAdmin(true);
+          }
         } else {
+          setAccessDenied(false);
           setIsAdmin(false);
         }
       } catch (error) {
@@ -168,7 +181,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   return (
-    <AuthContext.Provider value={{ user, isAdmin, loading, signInWithGoogle, logout }}>
+    <AuthContext.Provider value={{ user, isAdmin, accessDenied, loading, signInWithGoogle, logout }}>
       {children}
     </AuthContext.Provider>
   );

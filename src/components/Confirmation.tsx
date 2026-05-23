@@ -5,7 +5,7 @@ import { Check, Star, Mail, Landmark, ShoppingBag, ArrowRight } from 'lucide-rea
 
 export const Confirmation: React.FC = () => {
   const location = useLocation();
-  const orderDetails = location.state || { orderId: 'MK-' + Math.random().toString(36).substr(2, 9).toUpperCase(), method: 'card' };
+  const orderDetails = location.state || { orderId: 'MK-' + Math.random().toString(36).substr(2, 9).toUpperCase(), method: 'paypal' };
 
   return (
     <div className="pt-40 pb-24 px-6 min-h-screen bg-secondary flex items-center justify-center">
@@ -35,7 +35,7 @@ export const Confirmation: React.FC = () => {
                 </div>
                 <div>
                   <h4 className="text-[10px] uppercase tracking-[0.3em] font-bold text-accent mb-2">Payment Mode</h4>
-                  <p className="text-sm font-light tracking-widest uppercase italic">{orderDetails.method === 'card' ? 'Online Transaction' : 'Manual Bank Transfer'}</p>
+                  <p className="text-sm font-light tracking-widest uppercase italic">{orderDetails.method === 'paypal' ? 'PayPal' : 'Manual Bank Transfer'}</p>
                 </div>
               </div>
               
@@ -55,7 +55,7 @@ export const Confirmation: React.FC = () => {
                 </div>
               )}
 
-              {orderDetails.method === 'card' && (
+              {orderDetails.method === 'paypal' && (
                 <div className="flex flex-col justify-center space-y-4">
                    <div className="flex items-center space-x-4 text-muted">
                       <Mail size={16} />

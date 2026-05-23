@@ -10,9 +10,7 @@ coverage/
 .env.test.local
 .env.production.local
 functions/.env
-functions/.env.local
+functions/.env.example
 functions/.env.development.local
 functions/.env.test.local
 functions/.env.production.local
-!.env.example
-!functions/.env.example

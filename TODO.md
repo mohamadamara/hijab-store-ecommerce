@@ -1,0 +1,4 @@
+- [x] Add temporary console.log for PayPal Client ID in src/components/Checkout.tsx
+- [x] Add temporary console.log for PayPal SDK loaded status (!!window.paypal) in src/components/Checkout.tsx
+- [x] Verify no design/styling changes were introduced
+- [ ] Provide Vercel console + environment variable verification steps

@@ -7,6 +7,8 @@ import { PayPalButtons, PayPalScriptProvider } from '@paypal/react-paypal-js';
 import { CheckCircle2, ShieldCheck, Truck, ArrowRight } from 'lucide-react';
 
 export const Checkout: React.FC = () => {
+  console.log('PayPal Client ID:', import.meta.env.VITE_PAYPAL_CLIENT_ID);
+  console.log('PayPal loaded:', !!window.paypal);
   const { cart, cartTotal, clearCart } = useCart();
   const navigate = useNavigate();
   const [isSubmitting, setIsSubmitting] = useState(false);

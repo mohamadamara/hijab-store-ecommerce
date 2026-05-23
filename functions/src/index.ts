@@ -31,6 +31,12 @@ initializeApp();
 
 const db = getFirestore();
 
+const ALLOWED_ORIGINS = [
+  "https://work-b9fy74tsj-amara1.vercel.app",
+  "https://work-kl1nmcts9-amara1.vercel.app",
+  "http://localhost:3000",
+];
+
 type CartInputItem = {
   productId?: string;
   quantity?: number;
@@ -156,7 +162,7 @@ async function calculateTrustedOrder(items: CartInputItem[]) {
   };
 }
 
-export const createPayPalOrder = onCall({cors: true}, async (request) => {
+export const createPayPalOrder = onCall({cors: ALLOWED_ORIGINS}, async (request) => {
   const cartItems = (request.data?.items || []) as CartInputItem[];
   const customerInfoInput = request.data?.customerInfo || {};
   const {total, currency, trustedItems} = await calculateTrustedOrder(cartItems);
@@ -224,7 +230,7 @@ export const createPayPalOrder = onCall({cors: true}, async (request) => {
   };
 });
 
-export const capturePayPalOrder = onCall({cors: true}, async (request) => {
+export const capturePayPalOrder = onCall({cors: ALLOWED_ORIGINS}, async (request) => {
   const firebaseOrderId = String(request.data?.firebaseOrderId || "").trim();
   const paypalOrderId = String(request.data?.paypalOrderId || "").trim();
 

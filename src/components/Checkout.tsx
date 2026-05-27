@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useCart } from '../CartContext';
 import { addDoc, collection, doc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase';
+import { useAuth } from '../AuthContext';
 import { PayPalButtons, PayPalScriptProvider } from '@paypal/react-paypal-js';
 import { CheckCircle2, ShieldCheck, Truck, ArrowRight } from 'lucide-react';
 
@@ -10,6 +11,7 @@ export const Checkout: React.FC = () => {
   console.log('PayPal Client ID:', import.meta.env.VITE_PAYPAL_CLIENT_ID);
   console.log('PayPal loaded:', !!window.paypal);
   const { cart, cartTotal, clearCart } = useCart();
+  const { user, loading, signInWithGoogle } = useAuth();
   const navigate = useNavigate();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderContext, setOrderContext] = useState<{ firebaseOrderId: string; paypalOrderId: string } | null>(null);
@@ -221,106 +223,137 @@ export const Checkout: React.FC = () => {
               </div>
 
               <div className="space-y-4">
-                <div className="p-4 border border-primary/20 rounded-xl bg-white">
-                  <PayPalScriptProvider
-                    options={{
-                      clientId: import.meta.env.VITE_PAYPAL_CLIENT_ID || '',
-                      currency: 'USD',
-                      intent: 'capture'
-                    }}
-                  >
-                    {!import.meta.env.VITE_PAYPAL_CLIENT_ID && (
-                      <p className="text-xs text-red-700 border border-red-200 bg-red-50 p-3 rounded-lg mb-3">
-                        Missing VITE_PAYPAL_CLIENT_ID in root .env. Restart dev server after setting it.
-                      </p>
-                    )}
-                    <PayPalButtons
-                      style={{ layout: 'vertical', shape: 'pill' }}
-                      disabled={isSubmitting || !validateShipping() || !cart.length}
-                      createOrder={async (_data, actions) => {
-                        try {
-                          setCheckoutError('');
-                          setIsSubmitting(true);
-
-                          if (!validateShipping()) {
-                            throw new Error('Please complete shipping and phone details before payment.');
-                          }
-
-                          if (!actions.order) {
-                            throw new Error('PayPal order service unavailable. Please refresh and try again.');
-                          }
-
-                          const paypalOrderId = await actions.order.create({
-                            intent: 'CAPTURE',
-                            purchase_units: [
-                              {
-                                amount: {
-                                  currency_code: 'USD',
-                                  value: cartTotal.toFixed(2)
-                                }
-                              }
-                            ]
-                          });
-
-                          await ensureOrderCreated(paypalOrderId);
-                          return paypalOrderId;
-                        } catch (error) {
-                          const message = getFriendlyCheckoutError(error, 'Unable to start PayPal checkout.');
-                          setCheckoutError(message);
-                          throw error;
-                        } finally {
-                          setIsSubmitting(false);
-                        }
-                      }}
-                      onApprove={async (_data, actions) => {
-                        try {
-                          setCheckoutError('');
-                          setIsSubmitting(true);
-
-                          if (!actions.order) {
-                            throw new Error('PayPal capture service unavailable. Please try again.');
-                          }
-
-                          const captureData = await actions.order.capture();
-                          const paypalOrderId = String(captureData?.id || orderContext?.paypalOrderId || '').trim();
-                          const paypalCaptureId =
-                            captureData?.purchase_units?.[0]?.payments?.captures?.[0]?.id || null;
-
-                          const current = orderContext || await ensureOrderCreated(paypalOrderId);
-
-                          await updateDoc(doc(db, 'orders', current.firebaseOrderId), {
-                            status: 'paid',
-                            paypalOrderId,
-                            paypalCaptureId,
-                            paypalTransactionId: paypalCaptureId,
-                            updatedAt: serverTimestamp()
-                          });
-
-                          clearCart();
-                          navigate('/confirmation', {
-                            state: { orderId: current.firebaseOrderId, method: 'paypal' }
-                          });
-                        } catch (error) {
-                          const message = getFriendlyCheckoutError(error, 'Payment capture failed.');
-                          setCheckoutError(message);
-                        } finally {
-                          setIsSubmitting(false);
-                        }
-                      }}
-                      onError={(error) => {
-                        const message = getFriendlyCheckoutError(error, 'PayPal error occurred.');
-                        setCheckoutError(message);
-                      }}
+                {!loading && !user && (
+                  <div className="p-6 border border-primary/20 rounded-xl bg-white">
+                    <p className="text-sm font-medium text-primary mb-2">
+                      One last step - sign in to complete your order
+                    </p>
+                    <p className="text-xs text-muted mb-4">
+                      Please sign in with Google to securely save and complete your PayPal payment.
+                    </p>
+                    <button
+                      type="button"
                       onClick={async () => {
                         try {
                           setCheckoutError('');
-                        } catch {
-                          // no-op
+                          await signInWithGoogle();
+                        } catch (error) {
+                          const message = getFriendlyCheckoutError(error, 'Google sign-in failed. Please try again.');
+                          setCheckoutError(message);
                         }
                       }}
-                    />
-                  </PayPalScriptProvider>
-                </div>
+                      className="w-full sm:w-auto inline-flex items-center justify-center rounded-lg border border-primary/25 px-4 py-2 text-sm font-medium text-primary hover:bg-primary/5 transition"
+                    >
+                      Sign in with Google
+                    </button>
+                  </div>
+                )}
+
+                {!loading && user && (
+                  <div className="p-4 border border-primary/20 rounded-xl bg-white">
+                    <p className="text-xs text-muted mb-3">
+                      Signed in as <span className="font-medium text-primary">{user.email}</span>
+                    </p>
+                    <PayPalScriptProvider
+                      options={{
+                        clientId: import.meta.env.VITE_PAYPAL_CLIENT_ID || '',
+                        currency: 'USD',
+                        intent: 'capture'
+                      }}
+                    >
+                      {!import.meta.env.VITE_PAYPAL_CLIENT_ID && (
+                        <p className="text-xs text-red-700 border border-red-200 bg-red-50 p-3 rounded-lg mb-3">
+                          Missing VITE_PAYPAL_CLIENT_ID in root .env. Restart dev server after setting it.
+                        </p>
+                      )}
+                      <PayPalButtons
+                        style={{ layout: 'vertical', shape: 'pill' }}
+                        disabled={isSubmitting || !validateShipping() || !cart.length}
+                        createOrder={async (_data, actions) => {
+                          try {
+                            setCheckoutError('');
+                            setIsSubmitting(true);
+
+                            if (!validateShipping()) {
+                              throw new Error('Please complete shipping and phone details before payment.');
+                            }
+
+                            if (!actions.order) {
+                              throw new Error('PayPal order service unavailable. Please refresh and try again.');
+                            }
+
+                            const paypalOrderId = await actions.order.create({
+                              intent: 'CAPTURE',
+                              purchase_units: [
+                                {
+                                  amount: {
+                                    currency_code: 'USD',
+                                    value: cartTotal.toFixed(2)
+                                  }
+                                }
+                              ]
+                            });
+
+                            await ensureOrderCreated(paypalOrderId);
+                            return paypalOrderId;
+                          } catch (error) {
+                            const message = getFriendlyCheckoutError(error, 'Unable to start PayPal checkout.');
+                            setCheckoutError(message);
+                            throw error;
+                          } finally {
+                            setIsSubmitting(false);
+                          }
+                        }}
+                        onApprove={async (_data, actions) => {
+                          try {
+                            setCheckoutError('');
+                            setIsSubmitting(true);
+
+                            if (!actions.order) {
+                              throw new Error('PayPal capture service unavailable. Please try again.');
+                            }
+
+                            const captureData = await actions.order.capture();
+                            const paypalOrderId = String(captureData?.id || orderContext?.paypalOrderId || '').trim();
+                            const paypalCaptureId =
+                              captureData?.purchase_units?.[0]?.payments?.captures?.[0]?.id || null;
+
+                            const current = orderContext || await ensureOrderCreated(paypalOrderId);
+
+                            await updateDoc(doc(db, 'orders', current.firebaseOrderId), {
+                              status: 'paid',
+                              paypalOrderId,
+                              paypalCaptureId,
+                              paypalTransactionId: paypalCaptureId,
+                              updatedAt: serverTimestamp()
+                            });
+
+                            clearCart();
+                            navigate('/confirmation', {
+                              state: { orderId: current.firebaseOrderId, method: 'paypal' }
+                            });
+                          } catch (error) {
+                            const message = getFriendlyCheckoutError(error, 'Payment capture failed.');
+                            setCheckoutError(message);
+                          } finally {
+                            setIsSubmitting(false);
+                          }
+                        }}
+                        onError={(error) => {
+                          const message = getFriendlyCheckoutError(error, 'PayPal error occurred.');
+                          setCheckoutError(message);
+                        }}
+                        onClick={async () => {
+                          try {
+                            setCheckoutError('');
+                          } catch {
+                            // no-op
+                          }
+                        }}
+                      />
+                    </PayPalScriptProvider>
+                  </div>
+                )}
 
                 {checkoutError && (
                   <p className="text-xs text-red-700 border border-red-200 bg-red-50 p-3 rounded-lg">

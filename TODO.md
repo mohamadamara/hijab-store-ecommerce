@@ -1,5 +1,5 @@
-- [x] Remove Firebase Cloud Functions PayPal calls from src/components/Checkout.tsx
-- [x] Implement PayPal JS SDK client-side createOrder/capture in Checkout.tsx
-- [x] Create Firestore order as pending with required fields: userId, items, status, paymentMethod, createdAt
-- [x] Update Firestore order status to paid after successful PayPal capture
-- [x] Keep user-friendly checkout error handling intact
+- [ ] Show sign-in prompt only at checkout when user is not authenticated
+- [ ] Add Google sign-in button in checkout section with polished message UI
+- [ ] Auto-continue to PayPal buttons immediately after successful sign-in
+- [ ] Show signed-in user email above PayPal buttons
+- [ ] Keep checkout payment/error flow unchanged

@@ -1,5 +1,5 @@
-- [ ] Show sign-in prompt only at checkout when user is not authenticated
-- [ ] Add Google sign-in button in checkout section with polished message UI
-- [ ] Auto-continue to PayPal buttons immediately after successful sign-in
-- [ ] Show signed-in user email above PayPal buttons
-- [ ] Keep checkout payment/error flow unchanged
+- [x] Verify /checkout route is defined in the app router
+- [x] Prevent checkout Google sign-in from redirecting away from current page
+- [x] Keep user on checkout page after successful Google sign-in
+- [x] Add missing favicon to public folder to resolve /favicon.ico 404
+- [x] Validate and finalize changes

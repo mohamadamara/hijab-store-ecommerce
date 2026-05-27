@@ -236,7 +236,7 @@ export const Checkout: React.FC = () => {
                       onClick={async () => {
                         try {
                           setCheckoutError('');
-                          await signInWithGoogle();
+                          await signInWithGoogle('popup');
                         } catch (error) {
                           const message = getFriendlyCheckoutError(error, 'Google sign-in failed. Please try again.');
                           setCheckoutError(message);

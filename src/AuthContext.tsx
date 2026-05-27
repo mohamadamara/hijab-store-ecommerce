@@ -21,7 +21,7 @@ interface AuthContextType {
   isAdmin: boolean;
   accessDenied: boolean;
   loading: boolean;
-  signInWithGoogle: () => Promise<void>;
+  signInWithGoogle: (mode?: 'auto' | 'popup' | 'redirect') => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -125,11 +125,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => unsubscribe();
   }, []);
 
-  const signInWithGoogle = async () => {
+  const signInWithGoogle = async (mode: 'auto' | 'popup' | 'redirect' = 'auto') => {
     const provider = new GoogleAuthProvider();
     const isLocalhost =
       window.location.hostname === 'localhost' ||
       window.location.hostname === '127.0.0.1';
+
+    if (mode === 'redirect') {
+      await signInWithRedirect(auth, provider);
+      return;
+    }
+
+    if (mode === 'popup') {
+      await signInWithPopup(auth, provider);
+      return;
+    }
 
     if (!isLocalhost) {
       try {

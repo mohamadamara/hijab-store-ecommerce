@@ -1,4 +1,5 @@
-- [x] Add temporary console.log for PayPal Client ID in src/components/Checkout.tsx
-- [x] Add temporary console.log for PayPal SDK loaded status (!!window.paypal) in src/components/Checkout.tsx
-- [x] Verify no design/styling changes were introduced
-- [ ] Provide Vercel console + environment variable verification steps
+- [x] Remove Firebase Cloud Functions PayPal calls from src/components/Checkout.tsx
+- [x] Implement PayPal JS SDK client-side createOrder/capture in Checkout.tsx
+- [x] Create Firestore order as pending with required fields: userId, items, status, paymentMethod, createdAt
+- [x] Update Firestore order status to paid after successful PayPal capture
+- [x] Keep user-friendly checkout error handling intact

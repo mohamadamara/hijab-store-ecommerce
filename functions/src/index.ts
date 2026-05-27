@@ -8,10 +8,11 @@
  */
 
 import {setGlobalOptions} from "firebase-functions";
-import {onCall, HttpsError} from "firebase-functions/v2/https";
+import {onRequest, HttpsError} from "firebase-functions/v2/https";
 import * as logger from "firebase-functions/logger";
 import {initializeApp} from "firebase-admin/app";
 import {getFirestore, FieldValue} from "firebase-admin/firestore";
+import cors from "cors";
 
 // Start writing functions
 // https://firebase.google.com/docs/functions/typescript
@@ -34,8 +35,15 @@ const db = getFirestore();
 const ALLOWED_ORIGINS = [
   "https://work-b9fy74tsj-amara1.vercel.app",
   "https://work-kl1nmcts9-amara1.vercel.app",
+  "https://work-sigma-cyan.vercel.app",
   "http://localhost:3000",
 ];
+
+const corsHandler = cors({
+  origin: ALLOWED_ORIGINS,
+  methods: ["POST", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+});
 
 type CartInputItem = {
   productId?: string;
@@ -162,9 +170,9 @@ async function calculateTrustedOrder(items: CartInputItem[]) {
   };
 }
 
-export const createPayPalOrder = onCall({cors: ALLOWED_ORIGINS}, async (request) => {
-  const cartItems = (request.data?.items || []) as CartInputItem[];
-  const customerInfoInput = request.data?.customerInfo || {};
+async function createPayPalOrderInternal(data: any, uid?: string | null) {
+  const cartItems = (data?.items || []) as CartInputItem[];
+  const customerInfoInput = data?.customerInfo || {};
   const {total, currency, trustedItems} = await calculateTrustedOrder(cartItems);
   const accessToken = await getPayPalAccessToken();
 
@@ -206,7 +214,7 @@ export const createPayPalOrder = onCall({cors: ALLOWED_ORIGINS}, async (request)
   const providedAddress = String(customerInfoInput.address || "").trim();
 
   const orderRef = await db.collection("orders").add({
-    userId: request.auth?.uid || null,
+    userId: uid || null,
     items: trustedItems,
     total,
     amount: total,
@@ -228,11 +236,11 @@ export const createPayPalOrder = onCall({cors: ALLOWED_ORIGINS}, async (request)
     firebaseOrderId: orderRef.id,
     paypalOrderId: paypalData.id,
   };
-});
+}
 
-export const capturePayPalOrder = onCall({cors: ALLOWED_ORIGINS}, async (request) => {
-  const firebaseOrderId = String(request.data?.firebaseOrderId || "").trim();
-  const paypalOrderId = String(request.data?.paypalOrderId || "").trim();
+async function capturePayPalOrderInternal(data: any) {
+  const firebaseOrderId = String(data?.firebaseOrderId || "").trim();
+  const paypalOrderId = String(data?.paypalOrderId || "").trim();
 
   if (!firebaseOrderId || !paypalOrderId) {
     throw new HttpsError("invalid-argument", "firebaseOrderId and paypalOrderId are required.");
@@ -353,4 +361,53 @@ export const capturePayPalOrder = onCall({cors: ALLOWED_ORIGINS}, async (request
     paypalOrderId,
     paypalCaptureId: capture?.id || null,
   };
+}
+
+function sendHttpError(res: any, error: unknown) {
+  if (error instanceof HttpsError) {
+    res.status(400).json({error: error.message, code: error.code});
+    return;
+  }
+  const message = error instanceof Error ? error.message : "Unexpected server error.";
+  res.status(500).json({error: message});
+}
+
+export const createPayPalOrder = onRequest(async (req, res) => {
+  corsHandler(req, res, async () => {
+    if (req.method === "OPTIONS") {
+      res.status(204).send("");
+      return;
+    }
+    if (req.method !== "POST") {
+      res.status(405).json({error: "Method Not Allowed"});
+      return;
+    }
+
+    try {
+      const result = await createPayPalOrderInternal(req.body || {}, null);
+      res.status(200).json(result);
+    } catch (error) {
+      sendHttpError(res, error);
+    }
+  });
+});
+
+export const capturePayPalOrder = onRequest(async (req, res) => {
+  corsHandler(req, res, async () => {
+    if (req.method === "OPTIONS") {
+      res.status(204).send("");
+      return;
+    }
+    if (req.method !== "POST") {
+      res.status(405).json({error: "Method Not Allowed"});
+      return;
+    }
+
+    try {
+      const result = await capturePayPalOrderInternal(req.body || {});
+      res.status(200).json(result);
+    } catch (error) {
+      sendHttpError(res, error);
+    }
+  });
 });

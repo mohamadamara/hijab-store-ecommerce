@@ -86,7 +86,18 @@ export const Checkout: React.FC = () => {
       })),
       status: 'pending',
       paymentMethod: 'paypal',
-      createdAt: serverTimestamp()
+      createdAt: serverTimestamp(),
+      total: Number(cartTotal),
+      customerInfo: {
+        firstName: formData.firstName.trim(),
+        lastName: formData.lastName.trim(),
+        email: formData.email.trim(),
+        address: formData.address.trim(),
+        city: formData.city.trim(),
+        country: formData.country.trim(),
+        postalCode: formData.postalCode.trim(),
+        phone: formData.phone.trim()
+      }
     });
 
     const data = { firebaseOrderId: orderRef.id, paypalOrderId };

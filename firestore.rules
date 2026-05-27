@@ -55,13 +55,17 @@ service cloud.firestore {
     }
 
     function isValidOrderCreate(data) {
-      return data.keys().hasOnly(['userId', 'items', 'status', 'paymentMethod']) &&
+      return data.keys().hasOnly(['userId', 'items', 'status', 'paymentMethod', 'createdAt', 'total', 'customerInfo']) &&
              data.userId == request.auth.uid &&
              data.items is list &&
              data.items.size() > 0 &&
              data.status == 'pending' &&
              data.paymentMethod is string &&
-             data.paymentMethod in ['cash', 'card', 'paypal'];
+             data.paymentMethod in ['cash', 'card', 'paypal'] &&
+             data.createdAt == request.time &&
+             data.total is number &&
+             data.total >= 0 &&
+             data.customerInfo is map;
     }
 
     function isValidOrderUpdate() {

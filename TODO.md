@@ -1,5 +1,5 @@
-- [x] Verify /checkout route is defined in the app router
-- [x] Prevent checkout Google sign-in from redirecting away from current page
-- [x] Keep user on checkout page after successful Google sign-in
-- [x] Add missing favicon to public folder to resolve /favicon.ico 404
-- [x] Validate and finalize changes
+- [x] Update Firestore rules isValidOrderCreate() to require order fields: userId, items, status, paymentMethod, createdAt, total, customerInfo
+- [x] Update checkout order write payload to include all required fields exactly
+- [x] Ensure createdAt uses serverTimestamp() and total is numeric
+- [x] Ensure customerInfo is written as object/map from checkout form
+- [x] Validate changes and summarize fix

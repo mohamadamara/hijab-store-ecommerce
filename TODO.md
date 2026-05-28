@@ -1,5 +1,4 @@
-- [x] Update Firestore rules isValidOrderCreate() to require order fields: userId, items, status, paymentMethod, createdAt, total, customerInfo
-- [x] Update checkout order write payload to include all required fields exactly
-- [x] Ensure createdAt uses serverTimestamp() and total is numeric
-- [x] Ensure customerInfo is written as object/map from checkout form
-- [x] Validate changes and summarize fix
+- [ ] Update Firestore rules isValidOrderUpdate() to allow status + PayPal fields in same update
+- [ ] Keep transition constraints for pending->paid and admin-only later transitions
+- [ ] Deploy updated Firestore rules
+- [ ] Validate and summarize all changed files

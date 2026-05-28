@@ -69,12 +69,19 @@ service cloud.firestore {
     }
 
     function isValidOrderUpdate() {
-      return incoming().diff(existing()).affectedKeys().hasOnly(['status']) &&
+      return incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paypalOrderId', 'paypalCaptureId', 'paypalTransactionId', 'updatedAt']) &&
              (
                (
                  existing().status == 'pending' &&
                  incoming().status == 'paid' &&
-                 (isOwner(existing().userId) || isAdmin())
+                 (isOwner(existing().userId) || isAdmin()) &&
+                 incoming().paypalOrderId is string &&
+                 incoming().paypalOrderId.size() > 0 &&
+                 incoming().paypalCaptureId is string &&
+                 incoming().paypalCaptureId.size() > 0 &&
+                 incoming().paypalTransactionId is string &&
+                 incoming().paypalTransactionId.size() > 0 &&
+                 incoming().updatedAt == request.time
                ) ||
                (
                  existing().status == 'paid' &&

@@ -169,7 +169,7 @@ export const Home: React.FC = () => {
               <div className="space-y-2 text-center">
                 <p className="text-[10px] uppercase tracking-[0.2em] text-muted">{product.category}</p>
                 <h3 className="text-xl font-display tracking-wide">{product.name}</h3>
-                <p className="text-sm font-light text-primary/80 tracking-widest">${product.price.toLocaleString()}</p>
+                <p className="text-sm font-light text-primary/80 tracking-widest">€{product.price.toLocaleString()}</p>
               </div>
             </motion.div>
           ))}

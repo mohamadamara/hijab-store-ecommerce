@@ -48,8 +48,8 @@ async function sendOwnerNotification(order: OrderEmailPayload): Promise<void> {
       <tr>
         <td style="padding:8px 12px;border-bottom:1px solid #f0e6ee;">${item.name}</td>
         <td style="padding:8px 12px;border-bottom:1px solid #f0e6ee;text-align:center;">${item.quantity}</td>
-        <td style="padding:8px 12px;border-bottom:1px solid #f0e6ee;text-align:right;">$${item.unitPrice.toFixed(2)}</td>
-        <td style="padding:8px 12px;border-bottom:1px solid #f0e6ee;text-align:right;">$${item.lineTotal.toFixed(2)}</td>
+        <td style="padding:8px 12px;border-bottom:1px solid #f0e6ee;text-align:right;">€${item.unitPrice.toFixed(2)}</td>
+        <td style="padding:8px 12px;border-bottom:1px solid #f0e6ee;text-align:right;">€${item.lineTotal.toFixed(2)}</td>
       </tr>`
     )
     .join('');
@@ -67,7 +67,7 @@ async function sendOwnerNotification(order: OrderEmailPayload): Promise<void> {
     <p style="margin:4px 0;"><strong>Firebase Order ID:</strong> ${order.firebaseOrderId}</p>
     <p style="margin:10px 0 0;color:#c0392b;font-weight:bold;">
       ⚠️ Search the Order ID or Capture ID in your PayPal dashboard and confirm the amount
-      matches <strong>$${order.total.toFixed(2)}</strong> before fulfilling this order.
+      matches <strong>€${order.total.toFixed(2)}</strong> before fulfilling this order.
     </p>
   </div>
 
@@ -93,7 +93,7 @@ async function sendOwnerNotification(order: OrderEmailPayload): Promise<void> {
     <tfoot>
       <tr>
         <td colspan="3" style="padding:12px;text-align:right;font-weight:bold;font-size:18px;color:#8B4B6B;">Total Paid:</td>
-        <td style="padding:12px;text-align:right;font-weight:bold;font-size:18px;color:#8B4B6B;">$${order.total.toFixed(2)}</td>
+        <td style="padding:12px;text-align:right;font-weight:bold;font-size:18px;color:#8B4B6B;">€${order.total.toFixed(2)}</td>
       </tr>
     </tfoot>
   </table>
@@ -114,7 +114,7 @@ async function sendOwnerNotification(order: OrderEmailPayload): Promise<void> {
       body: JSON.stringify({
         from:    EMAIL_FROM,
         to:      OWNER_EMAIL,
-        subject: `New Order $${order.total.toFixed(2)} — ${order.customerInfo.name} [verify before shipping]`,
+        subject: `New Order €${order.total.toFixed(2)} — ${order.customerInfo.name} [verify before shipping]`,
         html,
       }),
     });
@@ -308,7 +308,7 @@ export const Checkout: React.FC = () => {
                     <div className="flex-grow">
                       <p className="text-[10px] uppercase tracking-widest font-bold text-accent mb-1">{item.name}</p>
                       <p className="text-[9px] text-muted italic mb-2">{item.selectedColor.name} × {item.quantity}</p>
-                      <p className="text-sm font-light text-primary">${(item.price * item.quantity).toLocaleString()}</p>
+                      <p className="text-sm font-light text-primary">€{(item.price * item.quantity).toLocaleString()}</p>
                     </div>
                   </div>
                 ))}
@@ -318,7 +318,7 @@ export const Checkout: React.FC = () => {
               <div className="space-y-4 mb-10 pt-10 border-t border-primary/20">
                 <div className="flex justify-between text-sm tracking-widest text-muted">
                   <span>Subtotal</span>
-                  <span>${cartTotal.toLocaleString()}</span>
+                  <span>€{cartTotal.toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between text-sm tracking-widest text-muted">
                   <span>Standard Shipping</span>
@@ -326,7 +326,7 @@ export const Checkout: React.FC = () => {
                 </div>
                 <div className="flex justify-between font-display text-3xl pt-8 border-t border-primary/20">
                   <span>Payable</span>
-                  <span className="text-primary">${cartTotal.toLocaleString()}</span>
+                  <span className="text-primary">€{cartTotal.toLocaleString()}</span>
                 </div>
               </div>
 
@@ -357,7 +357,7 @@ export const Checkout: React.FC = () => {
                   <PayPalScriptProvider
                     options={{
                       clientId: import.meta.env.VITE_PAYPAL_CLIENT_ID || '',
-                      currency: 'USD',
+                      currency: 'EUR',
                       intent:   'capture',
                     }}
                   >
@@ -379,7 +379,7 @@ export const Checkout: React.FC = () => {
                           intent: 'CAPTURE',
                           purchase_units: [{
                             amount: {
-                              currency_code: 'USD',
+                              currency_code: 'EUR',
                               value: cartTotal.toFixed(2),
                             },
                           }],

@@ -1,49 +1,24 @@
-/**
- * Import function triggers from their respective submodules:
- *
- * import {onCall} from "firebase-functions/v2/https";
- * import {onDocumentWritten} from "firebase-functions/v2/firestore";
- *
- * See a full list of supported triggers at https://firebase.google.com/docs/functions
- */
-
 import {setGlobalOptions} from "firebase-functions";
 import {onRequest, HttpsError} from "firebase-functions/v2/https";
 import * as logger from "firebase-functions/logger";
 import {initializeApp} from "firebase-admin/app";
 import {getFirestore, FieldValue} from "firebase-admin/firestore";
-import cors from "cors";
 
-// Start writing functions
-// https://firebase.google.com/docs/functions/typescript
-
-// For cost control, you can set the maximum number of containers that can be
-// running at the same time. This helps mitigate the impact of unexpected
-// traffic spikes by instead downgrading performance. This limit is a
-// per-function limit. You can override the limit for each function using the
-// `maxInstances` option in the function's options, e.g.
-// `onRequest({ maxInstances: 5 }, (req, res) => { ... })`.
-// NOTE: setGlobalOptions does not apply to functions using the v1 API. V1
-// functions should each use functions.runWith({ maxInstances: 10 }) instead.
-// In the v1 API, each function can only serve one request per container, so
-// this will be the maximum concurrent request count.
 setGlobalOptions({maxInstances: 10});
 initializeApp();
 
 const db = getFirestore();
 
+// Origins permitted to call these endpoints.
+// The v2 onRequest `cors` option handles OPTIONS preflight automatically —
+// no manual cors middleware or OPTIONS check needed.
 const ALLOWED_ORIGINS = [
   "https://work-b9fy74tsj-amara1.vercel.app",
   "https://work-kl1nmcts9-amara1.vercel.app",
   "https://work-sigma-cyan.vercel.app",
   "http://localhost:3000",
+  "http://localhost:5173",
 ];
-
-const corsHandler = cors({
-  origin: ALLOWED_ORIGINS,
-  methods: ["POST", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization"],
-});
 
 type CartInputItem = {
   productId?: string;
@@ -170,25 +145,14 @@ async function calculateTrustedOrder(items: CartInputItem[]) {
   };
 }
 
-async function createPayPalOrderInternal(data: any, uid?: string | null) {
+async function createPayPalOrderInternal(data: any) {
   const cartItems = (data?.items || []) as CartInputItem[];
   const customerInfoInput = data?.customerInfo || {};
-  // Accept uid passed from an authenticated frontend session; fall back to request-level uid
-  const resolvedUid = uid || String(data?.uid || "").trim() || null;
+  // Accept uid from an authenticated session; null for guest orders
+  const resolvedUid = String(data?.uid || "").trim() || null;
+
   const {total, currency, trustedItems} = await calculateTrustedOrder(cartItems);
   const accessToken = await getPayPalAccessToken();
-
-  const paypalOrderPayload = {
-    intent: "CAPTURE",
-    purchase_units: [
-      {
-        amount: {
-          currency_code: currency,
-          value: total.toFixed(2),
-        },
-      },
-    ],
-  };
 
   const paypalResp = await fetch(`${getPayPalBaseUrl()}/v2/checkout/orders`, {
     method: "POST",
@@ -196,7 +160,15 @@ async function createPayPalOrderInternal(data: any, uid?: string | null) {
       "Authorization": `Bearer ${accessToken}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify(paypalOrderPayload),
+    body: JSON.stringify({
+      intent: "CAPTURE",
+      purchase_units: [{
+        amount: {
+          currency_code: currency,
+          value: total.toFixed(2),
+        },
+      }],
+    }),
   });
 
   if (!paypalResp.ok) {
@@ -210,11 +182,6 @@ async function createPayPalOrderInternal(data: any, uid?: string | null) {
     throw new HttpsError("internal", "PayPal order ID missing.");
   }
 
-  const providedName = String(customerInfoInput.name || "").trim();
-  const providedEmail = String(customerInfoInput.email || "").trim();
-  const providedPhone = String(customerInfoInput.phone || "").trim();
-  const providedAddress = String(customerInfoInput.address || "").trim();
-
   const orderRef = await db.collection("orders").add({
     userId: resolvedUid,
     items: trustedItems,
@@ -223,10 +190,10 @@ async function createPayPalOrderInternal(data: any, uid?: string | null) {
     currency,
     status: "created",
     customerInfo: {
-      name: providedName || "Guest",
-      email: providedEmail || null,
-      phone: providedPhone || null,
-      address: providedAddress || null,
+      name: String(customerInfoInput.name || "").trim() || "Guest",
+      email: String(customerInfoInput.email || "").trim() || null,
+      phone: String(customerInfoInput.phone || "").trim() || null,
+      address: String(customerInfoInput.address || "").trim() || null,
     },
     paypalOrderId: paypalData.id,
     paypalTransactionId: null,
@@ -272,9 +239,10 @@ async function capturePayPalOrderInternal(data: any) {
   };
 
   if (order.paypalOrderId !== paypalOrderId) {
-    throw new HttpsError("invalid-argument", "PayPal order mismatch.");
+    throw new HttpsError("invalid-argument", "PayPal order ID mismatch.");
   }
 
+  // Idempotent: already captured
   if (order.status === "paid" || order.paypalCaptureId) {
     return {
       success: true,
@@ -286,7 +254,10 @@ async function capturePayPalOrderInternal(data: any) {
   }
 
   if (order.status !== "created") {
-    throw new HttpsError("failed-precondition", `Order is not capturable from status: ${order.status || "unknown"}`);
+    throw new HttpsError(
+      "failed-precondition",
+      `Order is not capturable from status: ${order.status || "unknown"}`
+    );
   }
 
   const accessToken = await getPayPalAccessToken();
@@ -319,17 +290,16 @@ async function capturePayPalOrderInternal(data: any) {
     }>;
   };
 
-  const status = captureData.status;
+  const captureStatus = captureData.status;
   const capture = captureData.purchase_units?.[0]?.payments?.captures?.[0];
   const paidValue = Number(capture?.amount?.value || 0);
   const paidCurrency = String(capture?.amount?.currency_code || "");
-  const payerName = ((captureData as any)?.payer?.name?.given_name && (captureData as any)?.payer?.name?.surname) ?
-    `${(captureData as any).payer.name.given_name} ${(captureData as any).payer.name.surname}`.trim() :
-    String((captureData as any)?.payer?.name?.given_name || order.customerInfo?.name || "Guest");
-  const payerEmail = String((captureData as any)?.payer?.email_address || order.customerInfo?.email || "");
 
-  if (status !== "COMPLETED") {
-    throw new HttpsError("failed-precondition", `PayPal capture not completed: ${status || "unknown"}`);
+  if (captureStatus !== "COMPLETED") {
+    throw new HttpsError(
+      "failed-precondition",
+      `PayPal capture not completed: ${captureStatus || "unknown"}`
+    );
   }
 
   const trustedAmount = Number((order.total ?? order.amount).toFixed(2));
@@ -340,6 +310,15 @@ async function capturePayPalOrderInternal(data: any) {
   if ((order.currency || "").toUpperCase() !== paidCurrency.toUpperCase()) {
     throw new HttpsError("failed-precondition", "Paid currency does not match order currency.");
   }
+
+  const payerName =
+    ((captureData as any)?.payer?.name?.given_name &&
+      (captureData as any)?.payer?.name?.surname) ?
+      `${(captureData as any).payer.name.given_name} ${(captureData as any).payer.name.surname}`.trim() :
+      String((captureData as any)?.payer?.name?.given_name || order.customerInfo?.name || "Guest");
+  const payerEmail = String(
+    (captureData as any)?.payer?.email_address || order.customerInfo?.email || ""
+  );
 
   await orderRef.update({
     status: "paid",
@@ -374,42 +353,36 @@ function sendHttpError(res: any, error: unknown) {
   res.status(500).json({error: message});
 }
 
-export const createPayPalOrder = onRequest(async (req, res) => {
-  corsHandler(req, res, async () => {
-    if (req.method === "OPTIONS") {
-      res.status(204).send("");
-      return;
-    }
+// v2 onRequest with built-in cors handles OPTIONS preflight automatically.
+// No manual cors middleware, no manual OPTIONS check needed.
+export const createPayPalOrder = onRequest(
+  {cors: ALLOWED_ORIGINS},
+  async (req, res) => {
     if (req.method !== "POST") {
       res.status(405).json({error: "Method Not Allowed"});
       return;
     }
-
     try {
-      const result = await createPayPalOrderInternal(req.body || {}, null);
+      const result = await createPayPalOrderInternal(req.body || {});
       res.status(200).json(result);
     } catch (error) {
       sendHttpError(res, error);
     }
-  });
-});
+  }
+);
 
-export const capturePayPalOrder = onRequest(async (req, res) => {
-  corsHandler(req, res, async () => {
-    if (req.method === "OPTIONS") {
-      res.status(204).send("");
-      return;
-    }
+export const capturePayPalOrder = onRequest(
+  {cors: ALLOWED_ORIGINS},
+  async (req, res) => {
     if (req.method !== "POST") {
       res.status(405).json({error: "Method Not Allowed"});
       return;
     }
-
     try {
       const result = await capturePayPalOrderInternal(req.body || {});
       res.status(200).json(result);
     } catch (error) {
       sendHttpError(res, error);
     }
-  });
-});
+  }
+);

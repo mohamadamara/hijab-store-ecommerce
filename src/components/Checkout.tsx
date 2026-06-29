@@ -1,14 +1,133 @@
 import React, { useState, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useCart } from '../CartContext';
-import { auth } from '../firebase';
+import { auth, db } from '../firebase';
 import { useAuth } from '../AuthContext';
+import { signInAnonymously } from 'firebase/auth';
+import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { PayPalButtons, PayPalScriptProvider } from '@paypal/react-paypal-js';
 import { CheckCircle2, Truck, Lock } from 'lucide-react';
 
-const FUNCTIONS_BASE =
-  import.meta.env.VITE_FUNCTIONS_BASE_URL ||
-  'https://us-central1-hijap-store.cloudfunctions.net';
+// ─── Email config ────────────────────────────────────────────────────────────
+// VITE_RESEND_API_KEY will be visible in the compiled JS bundle.
+// Create a Resend key with send-only permissions (no domain / key management)
+// to limit blast radius if it is ever extracted from the bundle.
+const RESEND_KEY  = import.meta.env.VITE_RESEND_API_KEY  || '';
+const OWNER_EMAIL = import.meta.env.VITE_OWNER_EMAIL      || '';
+const EMAIL_FROM  = import.meta.env.VITE_EMAIL_FROM       || 'onboarding@resend.dev';
+
+interface OrderEmailPayload {
+  firebaseOrderId: string;
+  paypalOrderId:   string;
+  paypalCaptureId: string;
+  total:           number;
+  customerInfo: {
+    name:    string;
+    email:   string;
+    phone:   string;
+    address: string;
+  };
+  items: Array<{
+    name:      string;
+    quantity:  number;
+    unitPrice: number;
+    lineTotal: number;
+  }>;
+}
+
+// Fire-and-forget — never throws; a failed email never blocks order confirmation.
+async function sendOwnerNotification(order: OrderEmailPayload): Promise<void> {
+  if (!RESEND_KEY || !OWNER_EMAIL) {
+    console.warn('[Email] VITE_RESEND_API_KEY or VITE_OWNER_EMAIL not set — skipping notification.');
+    return;
+  }
+
+  const rows = order.items
+    .map(
+      item => `
+      <tr>
+        <td style="padding:8px 12px;border-bottom:1px solid #f0e6ee;">${item.name}</td>
+        <td style="padding:8px 12px;border-bottom:1px solid #f0e6ee;text-align:center;">${item.quantity}</td>
+        <td style="padding:8px 12px;border-bottom:1px solid #f0e6ee;text-align:right;">$${item.unitPrice.toFixed(2)}</td>
+        <td style="padding:8px 12px;border-bottom:1px solid #f0e6ee;text-align:right;">$${item.lineTotal.toFixed(2)}</td>
+      </tr>`
+    )
+    .join('');
+
+  const html = `
+<div style="font-family:Georgia,serif;max-width:620px;margin:0 auto;color:#2c1a1a;">
+  <h2 style="color:#8B4B6B;border-bottom:2px solid #f0e6ee;padding-bottom:12px;">
+    New Order — Manual PayPal Verification Required
+  </h2>
+
+  <div style="background:#fff8fb;border:1px solid #f0d0df;border-radius:8px;padding:16px;margin-bottom:20px;">
+    <h3 style="margin:0 0 8px;color:#8B4B6B;">PayPal References</h3>
+    <p style="margin:4px 0;"><strong>Order ID:</strong> ${order.paypalOrderId}</p>
+    <p style="margin:4px 0;"><strong>Capture/Transaction ID:</strong> ${order.paypalCaptureId}</p>
+    <p style="margin:4px 0;"><strong>Firebase Order ID:</strong> ${order.firebaseOrderId}</p>
+    <p style="margin:10px 0 0;color:#c0392b;font-weight:bold;">
+      ⚠️ Search the Order ID or Capture ID in your PayPal dashboard and confirm the amount
+      matches <strong>$${order.total.toFixed(2)}</strong> before fulfilling this order.
+    </p>
+  </div>
+
+  <h3 style="color:#8B4B6B;">Customer</h3>
+  <table style="width:100%;border-collapse:collapse;margin-bottom:20px;">
+    <tr><td style="padding:4px 8px;color:#666;width:100px;">Name</td><td style="padding:4px 8px;">${order.customerInfo.name}</td></tr>
+    <tr><td style="padding:4px 8px;color:#666;">Email</td><td style="padding:4px 8px;">${order.customerInfo.email}</td></tr>
+    <tr><td style="padding:4px 8px;color:#666;">Phone</td><td style="padding:4px 8px;">${order.customerInfo.phone}</td></tr>
+    <tr><td style="padding:4px 8px;color:#666;">Address</td><td style="padding:4px 8px;">${order.customerInfo.address}</td></tr>
+  </table>
+
+  <h3 style="color:#8B4B6B;">Order Breakdown</h3>
+  <table style="width:100%;border-collapse:collapse;margin-bottom:20px;">
+    <thead>
+      <tr style="background:#f0e6ee;">
+        <th style="padding:8px 12px;text-align:left;">Item</th>
+        <th style="padding:8px 12px;text-align:center;">Qty</th>
+        <th style="padding:8px 12px;text-align:right;">Unit</th>
+        <th style="padding:8px 12px;text-align:right;">Subtotal</th>
+      </tr>
+    </thead>
+    <tbody>${rows}</tbody>
+    <tfoot>
+      <tr>
+        <td colspan="3" style="padding:12px;text-align:right;font-weight:bold;font-size:18px;color:#8B4B6B;">Total Paid:</td>
+        <td style="padding:12px;text-align:right;font-weight:bold;font-size:18px;color:#8B4B6B;">$${order.total.toFixed(2)}</td>
+      </tr>
+    </tfoot>
+  </table>
+
+  <p style="color:#999;font-size:11px;">
+    This order is saved as <em>pending_verification</em> in Firebase.
+    After confirming payment in PayPal, mark it as <strong>paid</strong> in the admin panel before shipping.
+  </p>
+</div>`;
+
+  try {
+    const resp = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${RESEND_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from:    EMAIL_FROM,
+        to:      OWNER_EMAIL,
+        subject: `New Order $${order.total.toFixed(2)} — ${order.customerInfo.name} [verify before shipping]`,
+        html,
+      }),
+    });
+    if (!resp.ok) {
+      const txt = await resp.text().catch(() => '');
+      console.error('[Email] Resend API error:', resp.status, txt);
+    }
+  } catch (err) {
+    console.error('[Email] Failed to send owner notification:', err);
+  }
+}
+
+// ─── Component ───────────────────────────────────────────────────────────────
 
 export const Checkout: React.FC = () => {
   const { cart, cartTotal, clearCart } = useCart();
@@ -16,45 +135,38 @@ export const Checkout: React.FC = () => {
   const navigate = useNavigate();
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [orderContext, setOrderContext] = useState<{ firebaseOrderId: string; paypalOrderId: string } | null>(null);
-  const [checkoutError, setCheckoutError] = useState('');
+  const [checkoutError, setCheckoutError]  = useState('');
 
   const [formData, setFormData] = useState({
     firstName: '',
-    lastName: '',
-    email: '',
-    address: '',
-    city: '',
-    country: 'United Kingdom',
-    postalCode: '',
-    phone: '',
+    lastName:  '',
+    email:     '',
+    address:   '',
+    city:      '',
+    country:   'United Kingdom',
+    postalCode:'',
+    phone:     '',
   });
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    // Reset stale order context when the user edits the form after a PayPal order was started
-    if (orderContext) setOrderContext(null);
     setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
   const isFormValid = useMemo(() => Boolean(
     formData.firstName.trim() &&
-    formData.lastName.trim() &&
-    formData.email.trim() &&
-    formData.address.trim() &&
-    formData.city.trim() &&
-    formData.postalCode.trim() &&
+    formData.lastName.trim()  &&
+    formData.email.trim()     &&
+    formData.address.trim()   &&
+    formData.city.trim()      &&
+    formData.postalCode.trim()&&
     formData.phone.trim()
   ), [formData]);
 
   const getFriendlyError = (error: unknown, fallback: string) => {
-    const raw =
-      (error as { message?: string })?.message ||
-      (error as { details?: { message?: string } })?.details?.message ||
-      fallback;
+    const raw = (error as { message?: string })?.message || fallback;
     const msg = String(raw).toLowerCase();
-    if (msg.includes('cors')) return 'Could not reach the payment server. Please try again in a moment.';
-    if (msg.includes('network')) return 'Network issue — check your connection and try again.';
-    if (msg.includes('timeout')) return 'The request timed out. Please try again.';
+    if (msg.includes('network') || msg.includes('failed to fetch'))
+      return 'Network issue — check your connection and try again.';
     return String(raw || fallback);
   };
 
@@ -66,6 +178,9 @@ export const Checkout: React.FC = () => {
       </div>
     );
   }
+
+  const customerName = `${formData.firstName.trim()} ${formData.lastName.trim()}`;
+  const customerAddress = `${formData.address.trim()}, ${formData.city.trim()}, ${formData.postalCode.trim()}, ${formData.country.trim()}`;
 
   return (
     <div className="pt-32 pb-24 bg-gradient-to-b from-secondary via-rose-light/10 to-secondary min-h-screen">
@@ -215,10 +330,9 @@ export const Checkout: React.FC = () => {
                 </div>
               </div>
 
-              {/* ── Payment section ── */}
+              {/* ── Payment ── */}
               <div className="space-y-4">
 
-                {/* Form-completion hint */}
                 {!isFormValid && (
                   <div className="flex items-start gap-3 p-4 rounded-xl bg-amber-50 border border-amber-200">
                     <Lock size={14} className="text-amber-600 mt-0.5 shrink-0" />
@@ -228,15 +342,14 @@ export const Checkout: React.FC = () => {
                   </div>
                 )}
 
-                {/* Optional: signed-in badge — purely informational, never blocks */}
                 {user && (
                   <p className="text-[10px] text-muted text-center">
                     Signed in as <span className="font-medium text-primary">{user.email}</span>
                   </p>
                 )}
 
-                {/* PayPal buttons — always rendered, disabled until form is valid.
-                    Re-keyed on validity transition so the SDK re-initialises cleanly. */}
+                {/* PayPal buttons fade in once the form is valid.
+                    Re-keyed on validity change so the SDK re-initialises cleanly. */}
                 <div
                   className={`transition-opacity duration-300 ${isFormValid ? 'opacity-100' : 'opacity-40 pointer-events-none'}`}
                   aria-disabled={!isFormValid}
@@ -245,94 +358,115 @@ export const Checkout: React.FC = () => {
                     options={{
                       clientId: import.meta.env.VITE_PAYPAL_CLIENT_ID || '',
                       currency: 'USD',
-                      intent: 'capture',
+                      intent:   'capture',
                     }}
                   >
                     {!import.meta.env.VITE_PAYPAL_CLIENT_ID && (
                       <p className="text-xs text-red-700 border border-red-200 bg-red-50 p-3 rounded-lg mb-3">
-                        Missing VITE_PAYPAL_CLIENT_ID — restart the dev server after adding it to .env.
+                        Missing VITE_PAYPAL_CLIENT_ID — add it to .env and restart the dev server.
                       </p>
                     )}
 
                     <PayPalButtons
-                      key={isFormValid ? 'form-ready' : 'form-incomplete'}
+                      key={isFormValid ? 'ready' : 'locked'}
                       style={{ layout: 'vertical', shape: 'pill' }}
                       disabled={isSubmitting || !isFormValid || !cart.length}
-                      createOrder={async () => {
-                        try {
-                          setCheckoutError('');
-                          setIsSubmitting(true);
 
-                          const response = await fetch(`${FUNCTIONS_BASE}/createPayPalOrder`, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({
-                              items: cart.map(item => ({
-                                productId: item.id,
-                                quantity: item.quantity,
-                              })),
-                              // Pass uid if logged in — backend accepts null for guest orders
-                              uid: auth.currentUser?.uid ?? null,
-                              customerInfo: {
-                                name: `${formData.firstName.trim()} ${formData.lastName.trim()}`,
-                                email: formData.email.trim(),
-                                phone: formData.phone.trim(),
-                                address: `${formData.address.trim()}, ${formData.city.trim()}, ${formData.postalCode.trim()}, ${formData.country.trim()}`,
-                              },
-                            }),
-                          });
-
-                          if (!response.ok) {
-                            const err = await response.json().catch(() => ({})) as { error?: string };
-                            throw new Error(err.error || 'Failed to create order. Please try again.');
-                          }
-
-                          const data = await response.json() as { firebaseOrderId: string; paypalOrderId: string };
-                          setOrderContext(data);
-                          return data.paypalOrderId;
-                        } catch (error) {
-                          setCheckoutError(getFriendlyError(error, 'Unable to start PayPal checkout.'));
-                          throw error;
-                        } finally {
-                          setIsSubmitting(false);
-                        }
+                      // ── Step 1: open PayPal checkout with the cart total ──────
+                      createOrder={async (_data, actions) => {
+                        setCheckoutError('');
+                        const paypalOrderId = await actions.order.create({
+                          intent: 'CAPTURE',
+                          purchase_units: [{
+                            amount: {
+                              currency_code: 'USD',
+                              value: cartTotal.toFixed(2),
+                            },
+                          }],
+                        });
+                        return paypalOrderId;
                       }}
-                      onApprove={async () => {
+
+                      // ── Step 2: customer approved — capture, save, notify ─────
+                      onApprove={async (_data, actions) => {
                         try {
                           setCheckoutError('');
                           setIsSubmitting(true);
 
-                          if (!orderContext) {
-                            throw new Error('Order context missing — please refresh and try again.');
-                          }
+                          // Capture the payment through PayPal's client SDK
+                          const captureData = await actions.order!.capture();
+                          const paypalOrderId   = String(captureData?.id || '').trim();
+                          const paypalCaptureId = String(
+                            captureData?.purchase_units?.[0]?.payments?.captures?.[0]?.id || ''
+                          ).trim();
 
-                          const response = await fetch(`${FUNCTIONS_BASE}/capturePayPalOrder`, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({
-                              firebaseOrderId: orderContext.firebaseOrderId,
-                              paypalOrderId: orderContext.paypalOrderId,
-                            }),
+                          // Ensure every guest has a Firebase uid before writing to Firestore.
+                          // signInAnonymously is a no-op if the user is already authenticated.
+                          if (!auth.currentUser) {
+                            await signInAnonymously(auth);
+                          }
+                          const uid = auth.currentUser!.uid;
+
+                          // Build the cart snapshot for Firestore + email
+                          const orderItems = cart.map(item => ({
+                            productId: item.id,
+                            name:      item.name,
+                            quantity:  item.quantity,
+                            unitPrice: item.price,
+                            lineTotal: item.price * item.quantity,
+                          }));
+
+                          // Persist the order — status is locked to 'pending_verification'
+                          // by Firestore rules; only an admin can advance it to 'paid'.
+                          const orderRef = await addDoc(collection(db, 'orders'), {
+                            userId:        uid,
+                            items:         orderItems,
+                            total:         cartTotal,
+                            status:        'pending_verification',
+                            paymentMethod: 'paypal',
+                            customerInfo: {
+                              name:    customerName,
+                              email:   formData.email.trim(),
+                              phone:   formData.phone.trim(),
+                              address: customerAddress,
+                            },
+                            paypalOrderId,
+                            paypalCaptureId,
+                            paypalTransactionId: paypalCaptureId,
+                            createdAt: serverTimestamp(),
+                            updatedAt: serverTimestamp(),
                           });
 
-                          if (!response.ok) {
-                            const err = await response.json().catch(() => ({})) as { error?: string };
-                            throw new Error(err.error || 'Payment capture failed. Please contact support.');
-                          }
+                          // Send owner notification — fire-and-forget, never blocks the user
+                          void sendOwnerNotification({
+                            firebaseOrderId: orderRef.id,
+                            paypalOrderId,
+                            paypalCaptureId,
+                            total: cartTotal,
+                            customerInfo: {
+                              name:    customerName,
+                              email:   formData.email.trim(),
+                              phone:   formData.phone.trim(),
+                              address: customerAddress,
+                            },
+                            items: orderItems,
+                          });
 
                           clearCart();
                           navigate('/confirmation', {
-                            state: { orderId: orderContext.firebaseOrderId, method: 'paypal' },
+                            state: { orderId: orderRef.id, method: 'paypal' },
                           });
                         } catch (error) {
-                          setCheckoutError(getFriendlyError(error, 'Payment capture failed.'));
+                          setCheckoutError(getFriendlyError(error, 'Payment capture failed. Please contact support.'));
                         } finally {
                           setIsSubmitting(false);
                         }
                       }}
-                      onError={(error) => {
-                        setCheckoutError(getFriendlyError(error, 'A PayPal error occurred. Please try again.'));
+
+                      onError={(err) => {
+                        setCheckoutError(getFriendlyError(err, 'A PayPal error occurred. Please try again.'));
                       }}
+
                       onClick={() => setCheckoutError('')}
                     />
                   </PayPalScriptProvider>
@@ -357,7 +491,7 @@ export const Checkout: React.FC = () => {
                 </div>
                 <div className="flex items-center gap-4">
                   <Lock size={14} className="text-primary/50 shrink-0" />
-                  <span className="text-[9px] uppercase tracking-widest text-muted">Secure Server-Verified Payment</span>
+                  <span className="text-[9px] uppercase tracking-widest text-muted">PayPal Buyer Protection</span>
                 </div>
               </div>
 

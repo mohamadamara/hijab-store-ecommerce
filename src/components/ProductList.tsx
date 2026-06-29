@@ -227,7 +227,7 @@ export const ProductList: React.FC = () => {
                       ))}
                       {product.colors.length > 4 && <span className="text-[8px] text-muted">+{product.colors.length - 4}</span>}
                     </div>
-                    <p className="text-sm font-light tracking-widest text-primary/80">${product.price.toLocaleString()}</p>
+                    <p className="text-sm font-light tracking-widest text-primary/80">€{product.price.toLocaleString()}</p>
                   </div>
                 </Link>
               </motion.div>

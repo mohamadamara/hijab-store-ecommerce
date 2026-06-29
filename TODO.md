@@ -1,2 +1,4 @@
-- [x] Edit `src/components/Home.tsx` to remove the @MAKARYCOLLECTION image grid while keeping the section title/header.
-- [x] Update this TODO after completing the edit.
+- [x] Update ProductList price display from USD symbol to EUR symbol
+- [x] Update ProductDetail main price display from USD symbol to EUR symbol
+- [x] Update ProductDetail related products price display from USD symbol to EUR symbol
+- [x] Verify formatting/consistency after edits

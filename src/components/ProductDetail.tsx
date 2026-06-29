@@ -75,7 +75,7 @@ export const ProductDetail: React.FC = () => {
                 {[...Array(5)].map((_, i) => <Star key={i} size={12} fill={i < 4 ? "#c5a059" : "transparent"} stroke="#c5a059" />)}
                 <span className="text-[9px] uppercase tracking-widest text-muted ml-2">(42 Reviews)</span>
               </div>
-              <p className="text-3xl font-light text-primary/90 tracking-widest">${product.price.toLocaleString()}</p>
+              <p className="text-3xl font-light text-primary/90 tracking-widest">€{product.price.toLocaleString()}</p>
             </div>
 
             {/* Color Selector */}
@@ -251,7 +251,7 @@ export const ProductDetail: React.FC = () => {
                     <img src={rel.images[0]} alt={rel.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000" />
                   </div>
                   <h3 className="text-lg font-display tracking-wide">{rel.name}</h3>
-                  <p className="text-sm font-light text-primary/80 mt-2">${rel.price.toLocaleString()}</p>
+                  <p className="text-sm font-light text-primary/80 mt-2">€{rel.price.toLocaleString()}</p>
                 </Link>
               ))}
             </div>

@@ -1,15 +1,16 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useCart } from '../CartContext';
-import { addDoc, collection, doc, serverTimestamp, updateDoc } from 'firebase/firestore';
-import { auth, db } from '../firebase';
+import { auth } from '../firebase';
 import { useAuth } from '../AuthContext';
 import { PayPalButtons, PayPalScriptProvider } from '@paypal/react-paypal-js';
-import { CheckCircle2, ShieldCheck, Truck, ArrowRight } from 'lucide-react';
+import { CheckCircle2, Truck } from 'lucide-react';
+
+const FUNCTIONS_BASE =
+  import.meta.env.VITE_FUNCTIONS_BASE_URL ||
+  'https://us-central1-hijap-store.cloudfunctions.net';
 
 export const Checkout: React.FC = () => {
-  console.log('PayPal Client ID:', import.meta.env.VITE_PAYPAL_CLIENT_ID);
-  console.log('PayPal loaded:', !!window.paypal);
   const { cart, cartTotal, clearCart } = useCart();
   const { user, loading, signInWithGoogle } = useAuth();
   const navigate = useNavigate();
@@ -62,47 +63,6 @@ export const Checkout: React.FC = () => {
     }
 
     return String(rawMessage || fallback);
-  };
-
-  const ensureOrderCreated = async (paypalOrderId?: string) => {
-    if (orderContext) return orderContext;
-    if (!validateShipping()) {
-      throw new Error('Please complete shipping and phone details before payment.');
-    }
-
-    if (!auth.currentUser?.uid) {
-      throw new Error('Please sign in before checkout.');
-    }
-
-    if (!paypalOrderId) {
-      throw new Error('Missing PayPal order ID. Please try again.');
-    }
-
-    const orderRef = await addDoc(collection(db, 'orders'), {
-      userId: auth.currentUser.uid,
-      items: cart.map(item => ({
-        productId: item.id,
-        quantity: item.quantity
-      })),
-      status: 'pending',
-      paymentMethod: 'paypal',
-      createdAt: serverTimestamp(),
-      total: Number(cartTotal),
-      customerInfo: {
-        firstName: formData.firstName.trim(),
-        lastName: formData.lastName.trim(),
-        email: formData.email.trim(),
-        address: formData.address.trim(),
-        city: formData.city.trim(),
-        country: formData.country.trim(),
-        postalCode: formData.postalCode.trim(),
-        phone: formData.phone.trim()
-      }
-    });
-
-    const data = { firebaseOrderId: orderRef.id, paypalOrderId };
-    setOrderContext(data);
-    return data;
   };
 
   if (cart.length === 0) {
@@ -280,7 +240,7 @@ export const Checkout: React.FC = () => {
                       <PayPalButtons
                         style={{ layout: 'vertical', shape: 'pill' }}
                         disabled={isSubmitting || !validateShipping() || !cart.length}
-                        createOrder={async (_data, actions) => {
+                        createOrder={async () => {
                           try {
                             setCheckoutError('');
                             setIsSubmitting(true);
@@ -289,24 +249,35 @@ export const Checkout: React.FC = () => {
                               throw new Error('Please complete shipping and phone details before payment.');
                             }
 
-                            if (!actions.order) {
-                              throw new Error('PayPal order service unavailable. Please refresh and try again.');
+                            if (!auth.currentUser?.uid) {
+                              throw new Error('Please sign in before checkout.');
                             }
 
-                            const paypalOrderId = await actions.order.create({
-                              intent: 'CAPTURE',
-                              purchase_units: [
-                                {
-                                  amount: {
-                                    currency_code: 'USD',
-                                    value: cartTotal.toFixed(2)
-                                  }
+                            const response = await fetch(`${FUNCTIONS_BASE}/createPayPalOrder`, {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({
+                                items: cart.map(item => ({
+                                  productId: item.id,
+                                  quantity: item.quantity
+                                })),
+                                customerInfo: {
+                                  name: `${formData.firstName.trim()} ${formData.lastName.trim()}`,
+                                  email: formData.email.trim(),
+                                  phone: formData.phone.trim(),
+                                  address: `${formData.address.trim()}, ${formData.city.trim()}, ${formData.postalCode.trim()}, ${formData.country.trim()}`,
                                 }
-                              ]
+                              })
                             });
 
-                            await ensureOrderCreated(paypalOrderId);
-                            return paypalOrderId;
+                            if (!response.ok) {
+                              const err = await response.json().catch(() => ({})) as { error?: string };
+                              throw new Error(err.error || 'Failed to create order. Please try again.');
+                            }
+
+                            const data = await response.json() as { firebaseOrderId: string; paypalOrderId: string };
+                            setOrderContext(data);
+                            return data.paypalOrderId;
                           } catch (error) {
                             const message = getFriendlyCheckoutError(error, 'Unable to start PayPal checkout.');
                             setCheckoutError(message);
@@ -315,33 +286,32 @@ export const Checkout: React.FC = () => {
                             setIsSubmitting(false);
                           }
                         }}
-                        onApprove={async (_data, actions) => {
+                        onApprove={async () => {
                           try {
                             setCheckoutError('');
                             setIsSubmitting(true);
 
-                            if (!actions.order) {
-                              throw new Error('PayPal capture service unavailable. Please try again.');
+                            if (!orderContext) {
+                              throw new Error('Order context missing. Please refresh and try again.');
                             }
 
-                            const captureData = await actions.order.capture();
-                            const paypalOrderId = String(captureData?.id || orderContext?.paypalOrderId || '').trim();
-                            const paypalCaptureId =
-                              captureData?.purchase_units?.[0]?.payments?.captures?.[0]?.id || null;
-
-                            const current = orderContext || await ensureOrderCreated(paypalOrderId);
-
-                            await updateDoc(doc(db, 'orders', current.firebaseOrderId), {
-                              status: 'paid',
-                              paypalOrderId,
-                              paypalCaptureId,
-                              paypalTransactionId: paypalCaptureId,
-                              updatedAt: serverTimestamp()
+                            const response = await fetch(`${FUNCTIONS_BASE}/capturePayPalOrder`, {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({
+                                firebaseOrderId: orderContext.firebaseOrderId,
+                                paypalOrderId: orderContext.paypalOrderId,
+                              })
                             });
+
+                            if (!response.ok) {
+                              const err = await response.json().catch(() => ({})) as { error?: string };
+                              throw new Error(err.error || 'Payment capture failed. Please contact support.');
+                            }
 
                             clearCart();
                             navigate('/confirmation', {
-                              state: { orderId: current.firebaseOrderId, method: 'paypal' }
+                              state: { orderId: orderContext.firebaseOrderId, method: 'paypal' }
                             });
                           } catch (error) {
                             const message = getFriendlyCheckoutError(error, 'Payment capture failed.');
@@ -354,12 +324,8 @@ export const Checkout: React.FC = () => {
                           const message = getFriendlyCheckoutError(error, 'PayPal error occurred.');
                           setCheckoutError(message);
                         }}
-                        onClick={async () => {
-                          try {
-                            setCheckoutError('');
-                          } catch {
-                            // no-op
-                          }
+                        onClick={() => {
+                          setCheckoutError('');
                         }}
                       />
                     </PayPalScriptProvider>

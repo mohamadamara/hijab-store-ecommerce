@@ -30,7 +30,7 @@ export const PRODUCTS: Product[] = [
     id: '1',
     name: 'jersey',
     description: 'Elegant and lightweight hijab perfect for everyday wear.',
-    price: 19.99,
+    price: 14.99,
     category: 'Hijab',
     material: 'Premium Fabric',
     images: [withImageVersion('/images/hijab/h1.png')],

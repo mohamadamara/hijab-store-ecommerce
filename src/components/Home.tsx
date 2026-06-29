@@ -224,32 +224,6 @@ export const Home: React.FC = () => {
         </div>
       </section>
 
-      {/* Instagram Grid Placeholder */}
-      <section className="py-24 max-w-7xl mx-auto px-6">
-        <div className="flex justify-between items-end mb-12">
-          <h2 className="text-3xl font-display italic">@MAKARYCOLLECTION</h2>
-          <span className="text-[10px] uppercase tracking-widest text-muted">Join Our Circle</span>
-        </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
-          {[
-            'https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&q=80&w=400',
-            'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&q=80&w=400',
-            'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&q=80&w=400',
-            'https://images.unsplash.com/photo-1584305104345-a4502283083b?auto=format&fit=crop&q=80&w=400',
-            'https://images.unsplash.com/photo-1606760227091-3dd870d97f1d?auto=format&fit=crop&q=80&w=400',
-            'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&q=80&w=400'
-          ].map((img, i) => (
-            <motion.div 
-              key={i} 
-              whileHover={{ scale: 0.98 }}
-              className="aspect-square relative group overflow-hidden"
-            >
-              <img src={img} alt="Instagram post" className="w-full h-full object-cover" />
-              <div className="absolute inset-0 bg-dark/0 group-hover:bg-dark/10 transition-colors" />
-            </motion.div>
-          ))}
-        </div>
-      </section>
     </div>
   );
 };

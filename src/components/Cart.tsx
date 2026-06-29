@@ -81,7 +81,7 @@ export const Cart: React.FC = () => {
                   </div>
 
                   <div className="text-right min-w-[100px] space-y-2">
-                    <p className="text-lg font-light tracking-widest text-primary">${(item.price * item.quantity).toLocaleString()}</p>
+                    <p className="text-lg font-light tracking-widest text-primary">€{(item.price * item.quantity).toLocaleString()}</p>
                     <button 
                       onClick={() => removeFromCart(item.id, item.selectedColor.name)}
                       className="text-muted hover:text-red-400 transition-colors"
@@ -102,7 +102,7 @@ export const Cart: React.FC = () => {
               <div className="space-y-4 mb-10">
                 <div className="flex justify-between text-sm tracking-widest text-muted">
                   <span>Subtotal</span>
-                  <span>${cartTotal.toLocaleString()}</span>
+                  <span>€{cartTotal.toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between text-sm tracking-widest text-muted">
                   <span>Delivery</span>
@@ -110,7 +110,7 @@ export const Cart: React.FC = () => {
                 </div>
                 <div className="pt-6 border-t border-rose-light/10 flex justify-between font-display text-2xl tracking-wide">
                   <span>Total</span>
-                  <span className="text-primary">${cartTotal.toLocaleString()}</span>
+                  <span className="text-primary">€{cartTotal.toLocaleString()}</span>
                 </div>
               </div>
 

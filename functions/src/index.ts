@@ -173,6 +173,8 @@ async function calculateTrustedOrder(items: CartInputItem[]) {
 async function createPayPalOrderInternal(data: any, uid?: string | null) {
   const cartItems = (data?.items || []) as CartInputItem[];
   const customerInfoInput = data?.customerInfo || {};
+  // Accept uid passed from an authenticated frontend session; fall back to request-level uid
+  const resolvedUid = uid || String(data?.uid || "").trim() || null;
   const {total, currency, trustedItems} = await calculateTrustedOrder(cartItems);
   const accessToken = await getPayPalAccessToken();
 
@@ -214,7 +216,7 @@ async function createPayPalOrderInternal(data: any, uid?: string | null) {
   const providedAddress = String(customerInfoInput.address || "").trim();
 
   const orderRef = await db.collection("orders").add({
-    userId: uid || null,
+    userId: resolvedUid,
     items: trustedItems,
     total,
     amount: total,

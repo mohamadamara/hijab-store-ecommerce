@@ -3,6 +3,7 @@ import { motion, useScroll, useTransform } from 'motion/react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ShoppingCart, Star, Heart } from 'lucide-react';
 import { PRODUCTS, CATEGORIES, COLORS, REVIEWS } from '../constants.tsx';
+import { withImageVersion } from '../utils/imageUrl.ts';
 
 export const Home: React.FC = () => {
   const { scrollY } = useScroll();
@@ -22,7 +23,7 @@ export const Home: React.FC = () => {
           className="absolute inset-0 z-0"
         >
           <img 
-            src="/images/hijab/h6.jpeg" 
+            src={withImageVersion('/images/hijab/h1.png')} 
             alt="Elegant Hijab Fashion" 
             className="w-full h-full object-cover brightness-[0.9]"
           />

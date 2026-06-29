@@ -172,7 +172,7 @@ export const ProductList: React.FC = () => {
         </AnimatePresence>
 
         {/* Product Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-12 gap-y-20">
+        <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-12 gap-y-20 ${filteredProducts.length === 3 ? 'lg:max-w-4xl lg:mx-auto' : ''}`}>
           <AnimatePresence mode="popLayout">
             {filteredProducts.map((product, idx) => (
               <motion.div
@@ -182,7 +182,7 @@ export const ProductList: React.FC = () => {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.9 }}
                 transition={{ duration: 0.5, delay: idx * 0.05 }}
-                className="group"
+                className={`group ${filteredProducts.length === 3 && idx === 2 ? 'sm:col-span-2 sm:justify-self-center lg:col-span-1 lg:justify-self-auto' : ''}`}
               >
                 <Link to={`/product/${product.id}`} className="block">
                   <div className="relative aspect-[3/4] bg-white overflow-hidden mb-6 border border-rose-light/10">

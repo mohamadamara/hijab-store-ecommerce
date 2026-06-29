@@ -1,12 +1,13 @@
 import { Product, HijabCategory, ProductColor } from './types.ts';
 import { ShoppingBag, Star, Shield, Truck, Heart } from 'lucide-react';
+import { withImageVersion } from './utils/imageUrl.ts';
 
 export const CATEGORIES: { name: string; slug: HijabCategory; description: string; image: string }[] = [
   { 
     name: 'Hijab', 
     slug: 'Hijab', 
     description: 'Elegant and comfortable hijabs for every occasion.',
-    image: '/images/hijab/h7.jpeg'
+    image: withImageVersion('/images/hijab/h4.png')
   },
   
 ];
@@ -27,12 +28,12 @@ export const COLORS: ProductColor[] = [
 export const PRODUCTS: Product[] = [
   {
     id: '1',
-    name: 'Classic Hijab – Style 1',
+    name: 'jersey',
     description: 'Elegant and lightweight hijab perfect for everyday wear.',
-    price: 25,
+    price: 19.99,
     category: 'Hijab',
     material: 'Premium Fabric',
-    images: ['/images/hijab/h1.jpeg'],
+    images: [withImageVersion('/images/hijab/h1.png')],
     colors: [COLORS[0], COLORS[1], COLORS[2]],
     features: ['Lightweight', 'Breathable', 'Elegant drape'],
     careInstructions: ['Hand wash cold', 'Dry flat'],
@@ -42,12 +43,12 @@ export const PRODUCTS: Product[] = [
   },
   {
     id: '2',
-    name: 'Classic Hijab – Style 2',
+    name: 'kerpp',
     description: 'Beautifully textured hijab that stays in place all day.',
-    price: 28,
+    price: 12.99,
     category: 'Hijab',
     material: 'Premium Fabric',
-    images: ['/images/hijab/h2.jpeg'],
+    images: [withImageVersion('/images/hijab/h2.png')],
     colors: [COLORS[3], COLORS[4], COLORS[5]],
     features: ['Textured', 'Non-slip', 'Comfortable'],
     careInstructions: ['Machine wash delicate', 'Air dry'],
@@ -57,12 +58,12 @@ export const PRODUCTS: Product[] = [
   },
   {
     id: '3',
-    name: 'Classic Hijab – Style 3',
+    name: 'chiffon',
     description: 'Soft and luxurious feel for special occasions.',
-    price: 32,
+    price: 9.99,
     category: 'Hijab',
     material: 'Premium Fabric',
-    images: ['/images/hijab/h3.jpeg'],
+    images: [withImageVersion('/images/hijab/h3.png')],
     colors: [COLORS[6], COLORS[7], COLORS[8]],
     features: ['Luxurious sheen', 'Soft touch', 'Formal wear'],
     careInstructions: ['Dry clean recommended'],
@@ -70,34 +71,7 @@ export const PRODUCTS: Product[] = [
     inStock: true,
     isBestseller: true
   },
-  {
-    id: '4',
-    name: 'Classic Hijab – Style 4',
-    description: 'Everyday comfort with a premium finish.',
-    price: 26,
-    category: 'Hijab',
-    material: 'Premium Fabric',
-    images: ['/images/hijab/h4.jpeg'],
-    colors: [COLORS[9], COLORS[0], COLORS[1]],
-    features: ['Stretchable', 'Pin-less style', 'Active wear'],
-    careInstructions: ['Machine wash cold', 'Tumble dry low'],
-    dimensions: '180cm x 80cm',
-    inStock: true
-  },
-  {
-    id: '5',
-    name: 'Classic Hijab – Style 5',
-    description: 'Classic style that requires minimal maintenance.',
-    price: 24,
-    category: 'Hijab',
-    material: 'Premium Fabric',
-    images: ['/images/hijab/h5.png'],
-    colors: [COLORS[2], COLORS[3], COLORS[4]],
-    features: ['Easy care', 'Travel friendly', 'Breathable'],
-    careInstructions: ['Hand wash', 'Do not iron'],
-    dimensions: '190cm x 90cm',
-    inStock: true
-  },
+  
   
 ];
 

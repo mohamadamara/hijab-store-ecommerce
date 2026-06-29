@@ -1,4 +1,7 @@
-- [ ] Update Firestore rules isValidOrderUpdate() to allow status + PayPal fields in same update
-- [ ] Keep transition constraints for pending->paid and admin-only later transitions
-- [ ] Deploy updated Firestore rules
-- [ ] Validate and summarize all changed files
+# Cache Busting & Asset Refresh TODO
+
+- [x] Add centralized cache-busting helper for image URLs
+- [x] Update constants/component image paths to use helper
+- [x] Fix image extension/path mismatches against `public/images/hijab`
+- [ ] Clear Vite/build cache folders
+- [ ] Restart dev server and verify

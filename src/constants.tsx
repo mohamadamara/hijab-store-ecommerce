@@ -13,16 +13,23 @@ export const CATEGORIES: { name: string; slug: HijabCategory; description: strin
 ];
 
 export const COLORS: ProductColor[] = [
-  { name: 'Rose Gold', hex: '#E5B39B' },
-  { name: 'Champagne', hex: '#F7E7CE' },
-  { name: 'Burgundy', hex: '#800020' },
-  { name: 'Dusty Pink', hex: '#DCAE96' },
-  { name: 'Sage Green', hex: '#9C9F84' },
-  { name: 'Navy Blue', hex: '#000080' },
-  { name: 'Midnight Black', hex: '#1A1A1A' },
-  { name: 'Cream', hex: '#FFFDD0' },
-  { name: 'Pearl White', hex: '#FBFCF8' },
-  { name: 'Latte', hex: '#C5A08E' },
+  { name: 'Rose Gold',       hex: '#E5B39B' },
+  { name: 'Champagne',       hex: '#F7E7CE' },
+  { name: 'Burgundy',        hex: '#800020' },
+  { name: 'Sage Green',      hex: '#9C9F84' },
+  { name: 'Midnight Black',  hex: '#1A1A1A' },
+  { name: 'Pearl White',     hex: '#FBFCF8' },
+  { name: 'Latte',           hex: '#C5A08E' },
+  // Shared palette used across all three hijab types
+  { name: 'Black',           hex: '#1C1C1C' },
+  { name: 'Beige / Taupe',   hex: '#C5AD97' },
+  { name: 'Navy',            hex: '#1B2A6B' },
+  { name: 'Dusty Pink',      hex: '#D4A5A5' },
+  { name: 'Olive Green',     hex: '#6B7645' },
+  { name: 'Off White / Cream', hex: '#F5F0E8' },
+  { name: 'Beige',           hex: '#C8B49A' },
+  { name: 'Chocolate Brown', hex: '#4A2C1A' },
+  { name: 'Light Grey',      hex: '#C8C8C8' },
 ];
 
 export const PRODUCTS: Product[] = [
@@ -34,7 +41,14 @@ export const PRODUCTS: Product[] = [
     category: 'Hijab',
     material: 'Premium Fabric',
     images: [withImageVersion('/images/hijab/h1.png')],
-    colors: [COLORS[0], COLORS[1], COLORS[2]],
+    // Premium Cotton Jersey: Black · Beige/Taupe · Navy · Dusty Pink · Olive Green
+    colors: [
+      { name: 'Black',         hex: '#1C1C1C' },
+      { name: 'Beige / Taupe', hex: '#C5AD97' },
+      { name: 'Navy',          hex: '#1B2A6B' },
+      { name: 'Dusty Pink',    hex: '#D4A5A5' },
+      { name: 'Olive Green',   hex: '#6B7645' },
+    ],
     features: ['Lightweight', 'Breathable', 'Elegant drape'],
     careInstructions: ['Hand wash cold', 'Dry flat'],
     dimensions: '180cm x 75cm',
@@ -49,7 +63,14 @@ export const PRODUCTS: Product[] = [
     category: 'Hijab',
     material: 'Premium Fabric',
     images: [withImageVersion('/images/hijab/h2.png')],
-    colors: [COLORS[3], COLORS[4], COLORS[5]],
+    // Crepe: Black · Beige · Navy · Chocolate Brown · Light Grey
+    colors: [
+      { name: 'Black',            hex: '#1C1C1C' },
+      { name: 'Beige',            hex: '#C8B49A' },
+      { name: 'Navy',             hex: '#1B2A6B' },
+      { name: 'Chocolate Brown',  hex: '#4A2C1A' },
+      { name: 'Light Grey',       hex: '#C8C8C8' },
+    ],
     features: ['Textured', 'Non-slip', 'Comfortable'],
     careInstructions: ['Machine wash delicate', 'Air dry'],
     dimensions: '180cm x 75cm',
@@ -64,7 +85,14 @@ export const PRODUCTS: Product[] = [
     category: 'Hijab',
     material: 'Premium Fabric',
     images: [withImageVersion('/images/hijab/h3.png')],
-    colors: [COLORS[6], COLORS[7], COLORS[8]],
+    // Chiffon: Black · Off White/Cream · Beige/Taupe · Dusty Pink · Olive Green
+    colors: [
+      { name: 'Black',            hex: '#1C1C1C' },
+      { name: 'Off White / Cream', hex: '#F5F0E8' },
+      { name: 'Beige / Taupe',    hex: '#C5AD97' },
+      { name: 'Dusty Pink',       hex: '#D4A5A5' },
+      { name: 'Olive Green',      hex: '#6B7645' },
+    ],
     features: ['Luxurious sheen', 'Soft touch', 'Formal wear'],
     careInstructions: ['Dry clean recommended'],
     dimensions: '180cm x 70cm',

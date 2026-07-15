@@ -15,7 +15,6 @@ import {
   Search, 
   MoreVertical, 
   ArrowUpRight, 
-  ArrowDownRight,
   Eye,
   Edit3,
   Trash2,
@@ -170,20 +169,26 @@ export const Admin: React.FC = () => {
             <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-12">
               {/* Stats Cards */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-                {[
-                  { label: 'Total Revenue', value: '$12,482', change: '+12.5%', isUp: true, icon: TrendingUp },
-                  { label: 'Total Orders', value: '342', change: '+8.2%', isUp: true, icon: ShoppingBag },
-                  { label: 'Avg Order Value', value: '$36.50', change: '-2.1%', isUp: false, icon: ArrowUpRight },
-                  { label: 'Customers', value: '1,284', change: '+15.3%', isUp: true, icon: Users },
-                ].map((stat, idx) => (
+                {(() => {
+                  // Real stats from live orders. Revenue counts verified orders only
+                  // (paid/shipped/delivered) — pending_verification is not yet money.
+                  const verified = orders.filter(o => ['paid', 'shipped', 'delivered'].includes(o.status));
+                  const revenue = verified.reduce((sum, o) => sum + Number(o.total || 0), 0);
+                  const avgOrder = verified.length > 0 ? revenue / verified.length : 0;
+                  const customers = new Set(
+                    orders.map(o => o.customerInfo?.email || o.userId).filter(Boolean)
+                  ).size;
+                  return [
+                    { label: 'Total Revenue', value: `€${revenue.toFixed(2)}`, icon: TrendingUp },
+                    { label: 'Total Orders', value: String(orders.length), icon: ShoppingBag },
+                    { label: 'Avg Order Value', value: `€${avgOrder.toFixed(2)}`, icon: ArrowUpRight },
+                    { label: 'Customers', value: String(customers), icon: Users },
+                  ];
+                })().map((stat, idx) => (
                   <div key={idx} className="bg-white p-8 border border-rose-light/10 shadow-sm rounded-xl">
                     <div className="flex justify-between items-start mb-6">
                       <div className="p-3 bg-secondary rounded-lg">
                         <stat.icon size={20} className="text-primary" />
-                      </div>
-                      <div className={`flex items-center text-[10px] font-bold ${stat.isUp ? 'text-green-500' : 'text-red-500'}`}>
-                        {stat.change}
-                        {stat.isUp ? <ArrowUpRight size={14} className="ml-1" /> : <ArrowDownRight size={14} className="ml-1" />}
                       </div>
                     </div>
                     <p className="text-3xl font-display mb-1">{stat.value}</p>
@@ -215,24 +220,21 @@ export const Admin: React.FC = () => {
                           <td className="px-8 py-5 text-xs font-bold tracking-widest truncate max-w-[100px]">{order.id}</td>
                           <td className="px-8 py-5 text-xs text-muted">{order.customerInfo?.name || 'Guest'}</td>
                           <td className="px-8 py-5">
-                            <select 
-                              value={order.status}
-                              onChange={(e) => updateOrderStatus(order.id, e.target.value)}
-                              className={`px-3 py-1 rounded-full text-[8px] uppercase tracking-widest font-bold border-none outline-none cursor-pointer ${
-                                order.status === 'delivered' ? 'bg-green-100 text-green-600' : 
-                                order.status === 'shipped' ? 'bg-blue-100 text-blue-600' : 
-                                order.status === 'pending' ? 'bg-yellow-100 text-yellow-600' : 
-                                'bg-purple-100 text-purple-600'
+                            {/* Status changes happen via the buttons in the Orders tab,
+                                which follow the allowed transitions. This is display-only. */}
+                            <span
+                              className={`px-3 py-1 rounded-full text-[8px] uppercase tracking-widest font-bold ${
+                                order.status === 'delivered' ? 'bg-green-100 text-green-600' :
+                                order.status === 'shipped' ? 'bg-blue-100 text-blue-600' :
+                                order.status === 'paid' ? 'bg-purple-100 text-purple-600' :
+                                'bg-yellow-100 text-yellow-600'
                               }`}
                             >
-                              <option value="pending">Pending</option>
-                              <option value="paid">Paid</option>
-                              <option value="shipped">Shipped</option>
-                              <option value="delivered">Delivered</option>
-                            </select>
+                              {order.status === 'pending_verification' ? 'awaiting check' : order.status}
+                            </span>
                           </td>
                           <td className="px-8 py-5 text-xs text-muted/60 lowercase italic">{order.dateFormatted}</td>
-                          <td className="px-8 py-5 text-xs font-bold tracking-widest text-right">${order.total?.toLocaleString()}</td>
+                          <td className="px-8 py-5 text-xs font-bold tracking-widest text-right">€{Number(order.total || 0).toFixed(2)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -261,7 +263,7 @@ export const Admin: React.FC = () => {
                           <p className="text-[8px] uppercase tracking-[0.2em] text-accent font-bold mb-1">{product.category}</p>
                           <h4 className="text-lg font-display tracking-wide">{product.name}</h4>
                         </div>
-                        <span className="text-sm font-bold text-primary">${product.price}</span>
+                        <span className="text-sm font-bold text-primary">€{product.price}</span>
                       </div>
                       <div className="flex justify-between items-center pt-4 border-t border-rose-light/10">
                         <div className="flex -space-x-2">

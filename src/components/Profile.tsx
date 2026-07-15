@@ -119,7 +119,7 @@ export const Profile: React.FC = () => {
 
                       <div className="flex justify-between items-center pt-6 border-t border-rose-light/10 mt-2">
                         <p className="text-[10px] uppercase tracking-widest text-muted">Total Paid</p>
-                        <p className="text-xl font-display text-primary font-bold">${order.total?.toLocaleString()}</p>
+                        <p className="text-xl font-display text-primary font-bold">€{Number(order.total || 0).toFixed(2)}</p>
                       </div>
                     </motion.div>
                   ))}

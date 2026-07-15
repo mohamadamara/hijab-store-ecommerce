@@ -7,6 +7,7 @@ import { signInAnonymously } from 'firebase/auth';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { PayPalButtons, PayPalScriptProvider } from '@paypal/react-paypal-js';
 import { CheckCircle2, Truck, Lock } from 'lucide-react';
+import { SHIPPING_FEE } from '../constants.tsx';
 
 // ─── Email config ────────────────────────────────────────────────────────────
 // VITE_RESEND_API_KEY will be visible in the compiled JS bundle.
@@ -20,12 +21,17 @@ interface OrderEmailPayload {
   firebaseOrderId: string;
   paypalOrderId:   string;
   paypalCaptureId: string;
+  subtotal:        number;
   total:           number;
   customerInfo: {
-    name:    string;
-    email:   string;
-    phone:   string;
-    address: string;
+    firstName:  string;
+    lastName:   string;
+    email:      string;
+    phone:      string;
+    address:    string;
+    city:       string;
+    postalCode: string;
+    country:    string;
   };
   items: Array<{
     name:      string;
@@ -73,13 +79,20 @@ async function sendOwnerNotification(order: OrderEmailPayload): Promise<void> {
     </p>
   </div>
 
-  <h3 style="color:#8B4B6B;">Customer</h3>
+  <h3 style="color:#8B4B6B;">Customer Details</h3>
   <table style="width:100%;border-collapse:collapse;margin-bottom:20px;">
-    <tr><td style="padding:4px 8px;color:#666;width:100px;">Name</td><td style="padding:4px 8px;">${order.customerInfo.name}</td></tr>
-    <tr><td style="padding:4px 8px;color:#666;">Email</td><td style="padding:4px 8px;">${order.customerInfo.email}</td></tr>
-    <tr><td style="padding:4px 8px;color:#666;">Phone</td><td style="padding:4px 8px;">${order.customerInfo.phone}</td></tr>
-    <tr><td style="padding:4px 8px;color:#666;">Address</td><td style="padding:4px 8px;">${order.customerInfo.address}</td></tr>
+    <tr><td style="padding:4px 8px;color:#666;width:130px;">Name</td><td style="padding:4px 8px;font-weight:bold;">${order.customerInfo.firstName} ${order.customerInfo.lastName}</td></tr>
+    <tr><td style="padding:4px 8px;color:#666;">Email</td><td style="padding:4px 8px;"><a href="mailto:${order.customerInfo.email}">${order.customerInfo.email}</a></td></tr>
+    <tr><td style="padding:4px 8px;color:#666;">Phone</td><td style="padding:4px 8px;"><a href="tel:${order.customerInfo.phone}">${order.customerInfo.phone}</a></td></tr>
   </table>
+
+  <h3 style="color:#8B4B6B;">📦 Shipping Address</h3>
+  <div style="background:#f8f6f2;border:1px solid #e5ddd0;border-radius:8px;padding:16px;margin-bottom:20px;line-height:1.7;">
+    <strong>${order.customerInfo.firstName} ${order.customerInfo.lastName}</strong><br/>
+    ${order.customerInfo.address}<br/>
+    ${order.customerInfo.postalCode} ${order.customerInfo.city}<br/>
+    ${order.customerInfo.country}
+  </div>
 
   <h3 style="color:#8B4B6B;">Order Breakdown</h3>
   <table style="width:100%;border-collapse:collapse;margin-bottom:20px;">
@@ -94,6 +107,14 @@ async function sendOwnerNotification(order: OrderEmailPayload): Promise<void> {
     </thead>
     <tbody>${rows}</tbody>
     <tfoot>
+      <tr>
+        <td colspan="4" style="padding:8px 12px;text-align:right;color:#666;">Subtotal:</td>
+        <td style="padding:8px 12px;text-align:right;">€${order.subtotal.toFixed(2)}</td>
+      </tr>
+      <tr>
+        <td colspan="4" style="padding:8px 12px;text-align:right;color:#666;">Shipping:</td>
+        <td style="padding:8px 12px;text-align:right;">€${(order.total - order.subtotal).toFixed(2)}</td>
+      </tr>
       <tr>
         <td colspan="4" style="padding:12px;text-align:right;font-weight:bold;font-size:18px;color:#8B4B6B;">Total Paid:</td>
         <td style="padding:12px;text-align:right;font-weight:bold;font-size:18px;color:#8B4B6B;">€${order.total.toFixed(2)}</td>
@@ -136,6 +157,7 @@ export const Checkout: React.FC = () => {
   const { cart, cartTotal, clearCart } = useCart();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const orderTotal = cartTotal + SHIPPING_FEE;
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [checkoutError, setCheckoutError]  = useState('');
@@ -182,8 +204,18 @@ export const Checkout: React.FC = () => {
     );
   }
 
-  const customerName = `${formData.firstName.trim()} ${formData.lastName.trim()}`;
-  const customerAddress = `${formData.address.trim()}, ${formData.city.trim()}, ${formData.postalCode.trim()}, ${formData.country.trim()}`;
+  // Structured customer details — stored in Firestore and shown in the order email
+  const customerDetails = {
+    firstName:  formData.firstName.trim(),
+    lastName:   formData.lastName.trim(),
+    name:       `${formData.firstName.trim()} ${formData.lastName.trim()}`,
+    email:      formData.email.trim(),
+    phone:      formData.phone.trim(),
+    address:    formData.address.trim(),
+    city:       formData.city.trim(),
+    postalCode: formData.postalCode.trim(),
+    country:    formData.country.trim(),
+  };
 
   return (
     <div className="pt-32 pb-24 bg-gradient-to-b from-secondary via-rose-light/10 to-secondary min-h-screen">
@@ -288,6 +320,16 @@ export const Checkout: React.FC = () => {
                     autoComplete="postal-code"
                   />
                 </div>
+                <div className="col-span-2">
+                  <label className="block text-[10px] uppercase tracking-widest text-muted mb-3">Country</label>
+                  <input
+                    name="country"
+                    value={formData.country}
+                    onChange={handleInputChange}
+                    className="input-field w-full"
+                    autoComplete="country-name"
+                  />
+                </div>
               </div>
             </section>
 
@@ -324,12 +366,12 @@ export const Checkout: React.FC = () => {
                   <span>€{cartTotal.toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between text-sm tracking-widest text-muted">
-                  <span>Standard Shipping</span>
-                  <span className="text-primary font-medium tracking-normal italic uppercase text-[9px]">Complimentary</span>
+                  <span>Standard Shipping (Germany)</span>
+                  <span>€{SHIPPING_FEE.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between font-display text-3xl pt-8 border-t border-primary/20">
                   <span>Payable</span>
-                  <span className="text-primary">€{cartTotal.toLocaleString()}</span>
+                  <span className="text-primary">€{orderTotal.toFixed(2)}</span>
                 </div>
               </div>
 
@@ -383,7 +425,7 @@ export const Checkout: React.FC = () => {
                           purchase_units: [{
                             amount: {
                               currency_code: 'EUR',
-                              value: cartTotal.toFixed(2),
+                              value: orderTotal.toFixed(2),
                             },
                           }],
                         });
@@ -425,15 +467,12 @@ export const Checkout: React.FC = () => {
                           const orderRef = await addDoc(collection(db, 'orders'), {
                             userId:        uid,
                             items:         orderItems,
-                            total:         cartTotal,
+                            subtotal:      cartTotal,
+                            shippingFee:   SHIPPING_FEE,
+                            total:         orderTotal,
                             status:        'pending_verification',
                             paymentMethod: 'paypal',
-                            customerInfo: {
-                              name:    customerName,
-                              email:   formData.email.trim(),
-                              phone:   formData.phone.trim(),
-                              address: customerAddress,
-                            },
+                            customerInfo: customerDetails,
                             paypalOrderId,
                             paypalCaptureId,
                             paypalTransactionId: paypalCaptureId,
@@ -446,13 +485,9 @@ export const Checkout: React.FC = () => {
                             firebaseOrderId: orderRef.id,
                             paypalOrderId,
                             paypalCaptureId,
-                            total: cartTotal,
-                            customerInfo: {
-                              name:    customerName,
-                              email:   formData.email.trim(),
-                              phone:   formData.phone.trim(),
-                              address: customerAddress,
-                            },
+                            subtotal: cartTotal,
+                            total: orderTotal,
+                            customerInfo: customerDetails,
                             items: orderItems,
                           });
 

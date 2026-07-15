@@ -327,8 +327,34 @@ export const Admin: React.FC = () => {
                        </div>
 
                        <div className="flex items-center space-x-4">
-                          <button className="btn-outline !py-2 !px-4 !text-[9px]">Edit</button>
-                          <button className="btn-primary !py-2 !px-4 !text-[9px]">View</button>
+                          {order.status === 'pending_verification' && (
+                            <button
+                              onClick={() => {
+                                if (window.confirm(`Confirm you verified payment of €${Number(order.total || 0).toFixed(2)} in your PayPal dashboard (TXN: ${order.paypalTransactionId})?`)) {
+                                  updateOrderStatus(order.id, 'paid');
+                                }
+                              }}
+                              className="btn-primary !py-2 !px-4 !text-[9px] !bg-green-600 hover:!bg-green-700"
+                            >
+                              Mark as Paid
+                            </button>
+                          )}
+                          {order.status === 'paid' && (
+                            <button
+                              onClick={() => updateOrderStatus(order.id, 'shipped')}
+                              className="btn-primary !py-2 !px-4 !text-[9px]"
+                            >
+                              Mark as Shipped
+                            </button>
+                          )}
+                          {order.status === 'shipped' && (
+                            <button
+                              onClick={() => updateOrderStatus(order.id, 'delivered')}
+                              className="btn-outline !py-2 !px-4 !text-[9px]"
+                            >
+                              Mark as Delivered
+                            </button>
+                          )}
                           <button className="text-muted hover:text-dark"><MoreVertical size={18} /></button>
                        </div>
                     </div>

@@ -12,6 +12,9 @@ export const CATEGORIES: { name: string; slug: HijabCategory; description: strin
   
 ];
 
+// Flat shipping fee (EUR) applied to every order (Germany-wide delivery)
+export const SHIPPING_FEE = 5;
+
 export const COLORS: ProductColor[] = [
   { name: 'Rose Gold',       hex: '#E5B39B' },
   { name: 'Champagne',       hex: '#F7E7CE' },

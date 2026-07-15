@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useCart } from '../CartContext';
 import { motion, AnimatePresence } from 'motion/react';
 import { Trash2, Minus, Plus, ArrowRight, ShoppingBag } from 'lucide-react';
+import { SHIPPING_FEE } from '../constants.tsx';
 
 export const Cart: React.FC = () => {
   const { cart, removeFromCart, updateQuantity, cartTotal } = useCart();
@@ -105,12 +106,12 @@ export const Cart: React.FC = () => {
                   <span>€{cartTotal.toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between text-sm tracking-widest text-muted">
-                  <span>Delivery</span>
-                  <span className="italic font-light">Calculated next</span>
+                  <span>Delivery (Germany)</span>
+                  <span>€{SHIPPING_FEE.toFixed(2)}</span>
                 </div>
                 <div className="pt-6 border-t border-rose-light/10 flex justify-between font-display text-2xl tracking-wide">
                   <span>Total</span>
-                  <span className="text-primary">€{cartTotal.toLocaleString()}</span>
+                  <span className="text-primary">€{(cartTotal + SHIPPING_FEE).toFixed(2)}</span>
                 </div>
               </div>
 

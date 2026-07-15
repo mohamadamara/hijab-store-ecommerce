@@ -295,13 +295,24 @@ export const Admin: React.FC = () => {
                              <h4 className="text-lg font-display tracking-widest mb-1">{order.id}</h4>
                              <p className="text-[10px] text-muted uppercase tracking-widest font-bold">{order.customer}</p>
                              <p className="text-[9px] text-muted tracking-widest">TXN: {order.paypalTransactionId}</p>
+                             {Array.isArray(order.items) && order.items.length > 0 && (
+                               <div className="mt-2 space-y-0.5">
+                                 {order.items.map((item: any, i: number) => (
+                                   <p key={i} className="text-[9px] text-dark tracking-widest">
+                                     {item.name || item.productId}
+                                     {item.color ? ` · ${item.color}` : ''}
+                                     {` × ${item.quantity}`}
+                                   </p>
+                                 ))}
+                               </div>
+                             )}
                           </div>
                        </div>
                        
                        <div className="flex items-center justify-between w-full md:w-auto gap-12 text-center">
                           <div className="space-y-1">
                              <p className="text-[8px] uppercase tracking-widest text-muted">Amount</p>
-                             <p className="text-sm font-bold text-primary">${Number(order.total || 0).toLocaleString()}</p>
+                             <p className="text-sm font-bold text-primary">€{Number(order.total || 0).toLocaleString()}</p>
                           </div>
                           <div className="space-y-1">
                              <p className="text-[8px] uppercase tracking-widest text-muted">Items</p>

@@ -29,6 +29,7 @@ interface OrderEmailPayload {
   };
   items: Array<{
     name:      string;
+    color:     string;
     quantity:  number;
     unitPrice: number;
     lineTotal: number;
@@ -47,6 +48,7 @@ async function sendOwnerNotification(order: OrderEmailPayload): Promise<void> {
       item => `
       <tr>
         <td style="padding:8px 12px;border-bottom:1px solid #f0e6ee;">${item.name}</td>
+        <td style="padding:8px 12px;border-bottom:1px solid #f0e6ee;text-align:center;">${item.color}</td>
         <td style="padding:8px 12px;border-bottom:1px solid #f0e6ee;text-align:center;">${item.quantity}</td>
         <td style="padding:8px 12px;border-bottom:1px solid #f0e6ee;text-align:right;">€${item.unitPrice.toFixed(2)}</td>
         <td style="padding:8px 12px;border-bottom:1px solid #f0e6ee;text-align:right;">€${item.lineTotal.toFixed(2)}</td>
@@ -84,6 +86,7 @@ async function sendOwnerNotification(order: OrderEmailPayload): Promise<void> {
     <thead>
       <tr style="background:#f0e6ee;">
         <th style="padding:8px 12px;text-align:left;">Item</th>
+        <th style="padding:8px 12px;text-align:center;">Color</th>
         <th style="padding:8px 12px;text-align:center;">Qty</th>
         <th style="padding:8px 12px;text-align:right;">Unit</th>
         <th style="padding:8px 12px;text-align:right;">Subtotal</th>
@@ -92,7 +95,7 @@ async function sendOwnerNotification(order: OrderEmailPayload): Promise<void> {
     <tbody>${rows}</tbody>
     <tfoot>
       <tr>
-        <td colspan="3" style="padding:12px;text-align:right;font-weight:bold;font-size:18px;color:#8B4B6B;">Total Paid:</td>
+        <td colspan="4" style="padding:12px;text-align:right;font-weight:bold;font-size:18px;color:#8B4B6B;">Total Paid:</td>
         <td style="padding:12px;text-align:right;font-weight:bold;font-size:18px;color:#8B4B6B;">€${order.total.toFixed(2)}</td>
       </tr>
     </tfoot>
@@ -411,6 +414,7 @@ export const Checkout: React.FC = () => {
                           const orderItems = cart.map(item => ({
                             productId: item.id,
                             name:      item.name,
+                            color:     item.selectedColor?.name || '-',
                             quantity:  item.quantity,
                             unitPrice: item.price,
                             lineTotal: item.price * item.quantity,

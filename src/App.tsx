@@ -26,12 +26,7 @@ const ScrollToTop = () => {
 
 const ProtectedAdminRoute: React.FC = () => {
   const { user, isAdmin, accessDenied, loading, signInWithGoogle } = useAuth();
-
-  useEffect(() => {
-    if (!loading && !user && !accessDenied) {
-      void signInWithGoogle();
-    }
-  }, [loading, user, accessDenied, signInWithGoogle]);
+  const [signInError, setSignInError] = React.useState('');
 
   if (loading) {
     return <div className="pt-40 text-center font-display italic">Authenticating...</div>;
@@ -51,7 +46,37 @@ const ProtectedAdminRoute: React.FC = () => {
   }
 
   if (!user || !isAdmin) {
-    return <div className="pt-40 text-center font-display italic">Redirecting to Google login...</div>;
+    // Explicit button: popups are only allowed from a user click,
+    // so auto-firing sign-in on page load gets silently blocked.
+    return (
+      <div className="pt-40 pb-24 text-center px-6 min-h-screen bg-secondary flex items-center justify-center">
+        <div className="max-w-md w-full bg-white p-12 border border-rose-light/10 shadow-2xl">
+          <h2 className="text-3xl font-display italic mb-6">Admin Sign In</h2>
+          <p className="text-muted font-light leading-relaxed italic text-sm mb-8">
+            Sign in with your admin Google account to manage orders and products.
+          </p>
+          <button
+            onClick={async () => {
+              try {
+                setSignInError('');
+                await signInWithGoogle('popup');
+              } catch (error) {
+                const msg = (error as { message?: string })?.message || 'Sign-in failed. Please try again.';
+                setSignInError(msg);
+              }
+            }}
+            className="btn-primary w-full py-4"
+          >
+            Sign in with Google
+          </button>
+          {signInError && (
+            <p className="mt-6 text-xs text-red-700 border border-red-200 bg-red-50 p-3 rounded-lg text-left">
+              {signInError}
+            </p>
+          )}
+        </div>
+      </div>
+    );
   }
 
   return <Admin />;

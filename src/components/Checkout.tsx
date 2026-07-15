@@ -122,9 +122,17 @@ async function sendOwnerNotification(order: OrderEmailPayload): Promise<void> {
     </tfoot>
   </table>
 
+  <div style="text-align:center;margin:24px 0;">
+    <a href="${window.location.origin}/admin"
+       style="display:inline-block;background:#8B4B6B;color:#ffffff;text-decoration:none;padding:14px 32px;border-radius:8px;font-weight:bold;font-size:15px;">
+      Manage Order in Admin Panel →
+    </a>
+  </div>
+
   <p style="color:#999;font-size:11px;">
     This order is saved as <em>pending_verification</em> in Firebase.
-    After confirming payment in PayPal, mark it as <strong>paid</strong> in the admin panel before shipping.
+    After confirming payment in PayPal, click the button above, sign in with admin@example.com,
+    and press <strong>Mark as Paid</strong> before shipping.
   </p>
 </div>`;
 

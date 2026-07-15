@@ -127,9 +127,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signInWithGoogle = async (mode: 'auto' | 'popup' | 'redirect' = 'auto') => {
     const provider = new GoogleAuthProvider();
-    const isLocalhost =
-      window.location.hostname === 'localhost' ||
-      window.location.hostname === '127.0.0.1';
 
     if (mode === 'redirect') {
       await signInWithRedirect(auth, provider);
@@ -141,17 +138,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
 
-    if (!isLocalhost) {
-      try {
-        console.log('[Auth] Using signInWithRedirect in non-local environment.');
-        await signInWithRedirect(auth, provider);
-      } catch (error) {
-        console.error('[Auth] signInWithRedirect failed:', error);
-        throw error;
-      }
-      return;
-    }
-
+    // Popup-first everywhere: signInWithRedirect breaks silently on hosted domains
+    // (third-party storage partitioning) when authDomain differs from the site domain.
     try {
       await signInWithPopup(auth, provider);
       console.log('[Auth] signInWithPopup succeeded.');

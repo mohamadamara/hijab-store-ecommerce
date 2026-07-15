@@ -99,6 +99,24 @@ export const PRODUCTS: Product[] = [
     inStock: true,
     isBestseller: true
   },
+  {
+    id: '4',
+    name: 'theta',
+    description: 'Versatile and refined hijab in timeless monochrome shades.',
+    price: 13.99,
+    category: 'Hijab',
+    material: 'Premium Fabric',
+    images: [withImageVersion('/images/hijab/h8.jpg')],
+    colors: [
+      { name: 'White', hex: '#FFFFFF' },
+      { name: 'Black', hex: '#1C1C1C' },
+    ],
+    features: ['Versatile', 'Soft touch', 'Everyday wear'],
+    careInstructions: ['Machine wash delicate', 'Air dry'],
+    dimensions: '180cm x 75cm',
+    inStock: true,
+    isNew: true
+  },
   
   
 ];

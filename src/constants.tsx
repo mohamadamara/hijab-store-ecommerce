@@ -7,7 +7,7 @@ export const CATEGORIES: { name: string; slug: HijabCategory; description: strin
     name: 'Hijab', 
     slug: 'Hijab', 
     description: 'Elegant and comfortable hijabs for every occasion.',
-    image: withImageVersion('/images/hijab/h4.png')
+    image: withImageVersion('/images/hijab/h4.jpeg')
   },
   
 ];
